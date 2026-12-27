@@ -10,6 +10,8 @@
 <meta name="theme-color" content="#7a1f3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Love Letter">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Georgia, serif; background: #f3e6c8; color: #3b1d1d; }
@@ -120,6 +122,16 @@
 </main>
 
 <script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDew2krjYRsr4ka9OCTls-fjQPW1d5N0Kc",
+  authDomain: "love-letter-game-support.firebaseapp.com",
+  projectId: "love-letter-game-support",
+  storageBucket: "love-letter-game-support.firebasestorage.app",
+  messagingSenderId: "828437076769",
+  appId: "1:828437076769:web:602d09f947c8e304083c60"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
 const ROLES = [
   { v: 0, name: 'Espionne', qty: 2, color: '#6b6b8a', image: 'Espionne.png', rule: "Aucun effet actif. Si vous êtes le seul joueur en lice à avoir joué ou défaussé une Espionne à la fin de la manche, vous gagnez 1 pion Faveur." },
   { v: 1, name: 'Garde', qty: 6, color: '#8a5a3c', image: 'Garde.png', rule: "Choisissez un autre joueur et nommez un personnage autre que le Garde. S'il a cette carte en main, il quitte la manche." },
@@ -180,6 +192,9 @@ let backTo = 'home';
 let current = 'home';
 let eventsOpen = false;
 let drawnEvent = null;
+let gameId = null;
+let stopListen = null;
+let applyingRemote = false;
 let navStack = [];
 let goingBack = false;
 
@@ -216,6 +231,8 @@ function newGame() {
   counts = ALL.map(() => 0);
   eventsOpen = false;
   drawnEvent = null;
+  gameId = null;
+  stopGameListen();
   const list = document.getElementById('setupList');
   delete list.dataset.ready;
   show('setup');
@@ -324,8 +341,11 @@ function startGame() {
   if (counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0) === 0) { alert('Ajoute au moins une carte.'); return; }
   left = counts.slice();
   drawEvent();
+  gameId = newGameId();
   save();
   publishGameLink();
+  writeGame();
+  listenGame();
   show('game');
 }
 
@@ -355,7 +375,7 @@ function renderGame() {
   document.getElementById('gameTotal').textContent = t + ' cartes encore en jeu';
 }
 
-function play(i, d) { left[i] = Math.min(counts[i], Math.max(0, left[i] + d)); save(); publishGameLink(); renderGame(); }
+function play(i, d) { left[i] = Math.min(counts[i], Math.max(0, left[i] + d)); save(); publishGameLink(); writeGame(); renderGame(); }
 
 function rulesCard(r, extra) {
   return '<div class="rules">' + imgHtml(r) +
@@ -374,7 +394,63 @@ function showRules(from) {
   show('rulesPage');
 }
 
-function save() { localStorage.setItem('loveletter', JSON.stringify({ counts, left, drawnEvent })); }
+function save() { localStorage.setItem('loveletter', JSON.stringify({ counts, left, drawnEvent, gameId })); }
+
+function newGameId() {
+  return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+function gameState() {
+  return { id: gameId, counts, left, drawnEvent };
+}
+
+function writeGame() {
+  if (!gameId || applyingRemote) return Promise.resolve();
+  return db.collection('parties').doc(gameId).set({
+    etat: JSON.stringify(gameState()),
+    updatedAt: Date.now()
+  }).catch(() => showToast('Écriture Firestore impossible. Le lien reste utilisable.'));
+}
+
+function applyRemoteState(data) {
+  if (!data || !Array.isArray(data.counts) || !Array.isArray(data.left)) return;
+  const nextCounts = padCounts(data.counts);
+  const nextLeft = padCounts(data.left);
+  const nextEvent = Number.isInteger(data.drawnEvent) ? data.drawnEvent : null;
+  if (JSON.stringify({ counts, left, drawnEvent }) === JSON.stringify({ counts: nextCounts, left: nextLeft, drawnEvent: nextEvent })) return;
+  applyingRemote = true;
+  counts = nextCounts;
+  left = nextLeft;
+  drawnEvent = nextEvent;
+  if (data.id) gameId = data.id;
+  save();
+  publishGameLink();
+  if (current === 'game') renderGame();
+  applyingRemote = false;
+}
+
+function stopGameListen() {
+  if (stopListen) { stopListen(); stopListen = null; }
+}
+
+function listenGame() {
+  stopGameListen();
+  if (!gameId) return;
+  stopListen = db.collection('parties').doc(gameId).onSnapshot(doc => {
+    if (!doc.exists) { writeGame(); return; }
+    const raw = doc.data() && doc.data().etat;
+    if (!raw) return;
+    try { applyRemoteState(typeof raw === 'string' ? JSON.parse(raw) : raw); }
+    catch (e) {}
+  }, () => showToast('Synchronisation Firestore indisponible. Le lien reste utilisable.'));
+}
+
+function ensureGameDoc() {
+  if (!gameId) return Promise.resolve();
+  return db.collection('parties').doc(gameId).get().then(doc => {
+    if (!doc.exists) return writeGame();
+  }).catch(() => {});
+}
 
 let toastTimer = null;
 
@@ -387,7 +463,7 @@ function showToast(msg) {
 }
 
 function encodeGame() {
-  return btoa(unescape(encodeURIComponent(JSON.stringify({ counts, left, drawnEvent }))));
+  return btoa(unescape(encodeURIComponent(JSON.stringify(gameState()))));
 }
 
 function decodeGame(raw) {
@@ -437,8 +513,11 @@ function applySharedGame(raw) {
     counts = padCounts(data.counts);
     left = padCounts(data.left);
     drawnEvent = Number.isInteger(data.drawnEvent) ? data.drawnEvent : null;
+    gameId = data.id || gameId || newGameId();
     save();
     publishGameLink();
+    listenGame();
+    ensureGameDoc();
     show('game');
     return true;
   } catch (e) {
@@ -455,11 +534,21 @@ function openSharedGame() {
 }
 
 function refreshFromLink() {
-  if (location.hash.indexOf('#partie=') !== 0 || !applySharedGame(location.href)) {
-    showToast('Aucun état de partie dans le lien.');
-    return;
-  }
-  showToast('Partie actualisée depuis le lien.');
+  const fromLink = () => {
+    if (location.hash.indexOf('#partie=') !== 0 || !applySharedGame(location.href)) {
+      showToast('Aucun état de partie dans le lien.');
+      return;
+    }
+    showToast('Partie actualisée depuis le lien.');
+  };
+  if (!gameId) { fromLink(); return; }
+  db.collection('parties').doc(gameId).get().then(doc => {
+    if (!doc.exists) return writeGame().then(() => showToast('Partie créée dans Firestore.'));
+    const raw = doc.data() && doc.data().etat;
+    if (!raw) { fromLink(); return; }
+    applyRemoteState(typeof raw === 'string' ? JSON.parse(raw) : raw);
+    showToast('Partie actualisée depuis Firestore.');
+  }).catch(() => fromLink());
 }
 
 window.addEventListener('hashchange', openSharedGame);
@@ -528,7 +617,7 @@ document.addEventListener('touchcancel', () => {
 }, { passive: true });
 
 const saved = localStorage.getItem('loveletter');
-if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; }
+if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; gameId = s.gameId || null; }
 openSharedGame();
 </script>
 </body>
