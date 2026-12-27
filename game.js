@@ -8,6 +8,7 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
+const authReady = firebase.auth().signInAnonymously().then(() => true).catch(() => false);
 const ROLES = [
   { v: 0, name: 'Espionne', qty: 2, color: '#6b6b8a', image: 'Espionne.png', rule: "Aucun effet actif. Si vous êtes le seul joueur en lice à avoir joué ou défaussé une Espionne à la fin de la manche, vous gagnez 1 pion Faveur." },
   { v: 1, name: 'Garde', qty: 6, color: '#8a5a3c', image: 'Garde.png', rule: "Choisissez un autre joueur et nommez un personnage autre que le Garde. S'il a cette carte en main, il quitte la manche." },
@@ -298,9 +299,12 @@ function gameState() {
 
 function writeGame() {
   if (!gameId || applyingRemote) return Promise.resolve();
-  return db.collection('parties').doc(gameId).set({
-    etat: JSON.stringify(gameState()),
-    updatedAt: Date.now()
+  return authReady.then(() => {
+    if (!firebase.auth().currentUser) return;
+    return db.collection('parties').doc(gameId).set({
+      etat: JSON.stringify(gameState()),
+      updatedAt: Date.now()
+    });
   }).catch(() => showToast('Écriture Firestore impossible. Le lien reste utilisable.'));
 }
 
