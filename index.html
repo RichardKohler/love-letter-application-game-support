@@ -45,7 +45,7 @@
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <button id="backBtn" class="back-arrow hidden" onclick="goBack()" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
-  <h1>Love Letter</h1>
+  <h1 id="appTitle">Love Letter by Richard Kohler</h1>
 
   <section id="home">
     <button class="big" onclick="newGame()">Nouvelle partie</button>
@@ -89,16 +89,16 @@
 
 <script>
 const ROLES = [
-  { v: 0, name: 'Espionne', color: '#6b6b8a', image: 'Espionne.png', rule: "Aucun effet actif. Si vous êtes le seul joueur en lice à avoir joué ou défaussé une Espionne à la fin de la manche, vous gagnez 1 pion Faveur." },
-  { v: 1, name: 'Garde', color: '#8a5a3c', image: 'Garde.png', rule: "Choisissez un autre joueur et nommez un personnage autre que le Garde. S'il a cette carte en main, il quitte la manche." },
-  { v: 2, name: 'Prêtre', color: '#7a4a8a', image: 'Pretre.png', rule: "Choisissez un autre joueur et regardez sa main." },
-  { v: 3, name: 'Baron', color: '#3c7a6a', image: 'Baron.png', rule: "Choisissez un autre joueur et comparez discrètement vos mains. Celui dont la carte a la plus faible valeur quitte la manche. En cas d'égalité, personne ne la quitte." },
-  { v: 4, name: 'Servante', color: '#5a8a3c', image: 'Servante.png', rule: "Jusqu'à votre prochain tour, les autres joueurs ne peuvent pas vous cibler." },
-  { v: 5, name: 'Prince', color: '#3c6a8a', image: 'Prince.png', rule: "Choisissez n'importe quel joueur, vous compris. Il défausse sa main sans résoudre son effet et en pioche une nouvelle. Si le paquet est épuisé, il prend la carte mise de côté." },
-  { v: 6, name: 'Chancelier', color: '#8a7a3c', image: 'Chancelier.png', rule: "Piochez 2 cartes, gardez-en une et remettez les 2 autres sous le paquet dans l'ordre de votre choix." },
-  { v: 7, name: 'Roi', color: '#8a3c3c', image: 'Roi.png', rule: "Choisissez un autre joueur et échangez vos mains." },
-  { v: 8, name: 'Comtesse', color: '#a0407a', image: 'Comtesse.png', rule: "Sans effet quand elle est jouée. Si l'autre carte de votre main est le Roi ou un Prince, vous devez jouer la Comtesse." },
-  { v: 9, name: 'Princesse', color: '#7a1f3d', image: 'Princesse.png', rule: "Si vous la jouez ou la défaussez, vous quittez la manche." }
+  { v: 0, name: 'Espionne', qty: 2, color: '#6b6b8a', image: 'Espionne.png', rule: "Aucun effet actif. Si vous êtes le seul joueur en lice à avoir joué ou défaussé une Espionne à la fin de la manche, vous gagnez 1 pion Faveur." },
+  { v: 1, name: 'Garde', qty: 6, color: '#8a5a3c', image: 'Garde.png', rule: "Choisissez un autre joueur et nommez un personnage autre que le Garde. S'il a cette carte en main, il quitte la manche." },
+  { v: 2, name: 'Prêtre', qty: 2, color: '#7a4a8a', image: 'Pretre.png', rule: "Choisissez un autre joueur et regardez sa main." },
+  { v: 3, name: 'Baron', qty: 2, color: '#3c7a6a', image: 'Baron.png', rule: "Choisissez un autre joueur et comparez discrètement vos mains. Celui dont la carte a la plus faible valeur quitte la manche. En cas d'égalité, personne ne la quitte." },
+  { v: 4, name: 'Servante', qty: 2, color: '#5a8a3c', image: 'Servante.png', rule: "Jusqu'à votre prochain tour, les autres joueurs ne peuvent pas vous cibler." },
+  { v: 5, name: 'Prince', qty: 2, color: '#3c6a8a', image: 'Prince.png', rule: "Choisissez n'importe quel joueur, vous compris. Il défausse sa main sans résoudre son effet et en pioche une nouvelle. Si le paquet est épuisé, il prend la carte mise de côté." },
+  { v: 6, name: 'Chancelier', qty: 2, color: '#8a7a3c', image: 'Chancelier.png', rule: "Piochez 2 cartes, gardez-en une et remettez les 2 autres sous le paquet dans l'ordre de votre choix." },
+  { v: 7, name: 'Roi', qty: 1, color: '#8a3c3c', image: 'Roi.png', rule: "Choisissez un autre joueur et échangez vos mains." },
+  { v: 8, name: 'Comtesse', qty: 1, color: '#a0407a', image: 'Comtesse.png', rule: "Sans effet quand elle est jouée. Si l'autre carte de votre main est le Roi ou un Prince, vous devez jouer la Comtesse." },
+  { v: 9, name: 'Princesse', qty: 1, color: '#7a1f3d', image: 'Princesse.png', rule: "Si vous la jouez ou la défaussez, vous quittez la manche." }
 ];
 const EXT_V2 = [
   { v: 6, name: 'Impératrice', qty: 1, image: 'Imperatrice.png', rule: "Ciblez 2 joueurs. Leur prochaine carte jouée doit avoir une valeur différente de celles déjà posées devant eux, sinon ils sont éliminés." },
@@ -142,6 +142,7 @@ function show(id) {
   ['home','setup','game','join','rulesPage'].forEach(s => document.getElementById(s).classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
   document.getElementById('backBtn').classList.toggle('hidden', id === 'home');
+  document.getElementById('appTitle').textContent = id === 'home' ? 'Love Letter by Richard Kohler' : 'Love Letter';
   if (id === 'setup') renderSetup();
   if (id === 'game') renderGame();
 }
@@ -167,7 +168,7 @@ function newGame() {
 
 function setupRow(r, i) {
   return '<div class="role" data-setup="' + i + '">' + imgHtml(r) +
-    '<div class="info"><b>' + r.v + ' · ' + r.name + '</b></div>' +
+    '<div class="info"><b>' + r.v + ' · ' + r.name + ' (' + r.qty + ')</b></div>' +
     '<div class="ctrl"><button onclick="change(' + i + ',-1)">−</button><span data-count="' + i + '">' + counts[i] + '</span><button onclick="change(' + i + ',1)">+</button></div></div>';
 }
 
