@@ -1,5 +1,5 @@
 * { box-sizing: border-box; }
-  body { margin: 0; font-family: Georgia, serif; background: #f3e6c8; color: #3b1d1d; }
+  body { margin: 0; font-family: "IM Fell English", Georgia, serif; background: #f3e6c8; color: #3b1d1d; }
   body.home-screen { font-family: "IM Fell English", Georgia, serif; background-color: #f3e6c8; background-image: url("assets/fond-ecran-accueil/Background image.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
   body.home-screen .home-footer,
   body.home-screen #home a[href="patch-notes.html"] { font-family: Georgia, serif; }
