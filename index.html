@@ -40,9 +40,11 @@
   .bar { display: flex; gap: 8px; }
   .bar button { flex: 1; padding: 12px; background: #e2cf9f; }
   input { width: 100%; padding: 12px; font: inherit; border-radius: 10px; border: 1px solid #b89c5f; }
+  .toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30; max-width: calc(100% - 80px); background: #7a1f3d; color: #fff; padding: 10px 16px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.25); text-align: center; }
 </style>
 </head>
 <body>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <button id="backBtn" class="back-arrow hidden" onclick="goBack()" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
   <h1>Love Letter</h1>
@@ -260,8 +262,21 @@ function showRules(from) {
 
 function save() { localStorage.setItem('loveletter', JSON.stringify({ counts, left })); }
 
+let toastTimer = null;
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 5000);
+}
+
 function copyLink() {
-  navigator.clipboard.writeText(location.href).then(() => alert('Lien copié. Le partage en direct arrivera avec la base de données.'));
+  navigator.clipboard.writeText(location.href).then(
+    () => showToast('Lien copié. Le partage en direct arrivera avec la base de données.'),
+    () => showToast('Impossible de copier le lien.')
+  );
 }
 
 function joinGame() { alert('Le partage en direct arrivera à l\'étape suivante.'); }
