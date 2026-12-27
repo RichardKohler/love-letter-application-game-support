@@ -88,6 +88,7 @@ function show(id) {
   document.getElementById(id).classList.remove('hidden');
   document.getElementById('backBtn').classList.toggle('hidden', id === 'home');
   document.getElementById('byline').classList.remove('hidden');
+  if (id !== 'setup') cancelEventTipHold();
   if (id === 'setup') renderSetup();
   if (id === 'game') renderGame();
 }
@@ -516,6 +517,132 @@ document.addEventListener('touchcancel', () => {
   gesture = null;
   setPullHint(false, false);
 }, { passive: true });
+
+let eventTipTimer = null;
+let eventTipHold = null;
+let eventTipShown = false;
+let eventTipSuppressClick = false;
+
+function hideEventTip() {
+  const tip = document.getElementById('eventTip');
+  if (tip) {
+    tip.classList.add('hidden');
+    tip.innerHTML = '';
+  }
+  eventTipShown = false;
+}
+
+function cancelEventTipHold() {
+  clearTimeout(eventTipTimer);
+  eventTipTimer = null;
+  eventTipHold = null;
+  hideEventTip();
+}
+
+function placeEventTip(anchor) {
+  const tip = document.getElementById('eventTip');
+  const rect = anchor.getBoundingClientRect();
+  tip.classList.remove('hidden');
+  const tipRect = tip.getBoundingClientRect();
+  let left = rect.left;
+  let top = rect.bottom + 8;
+  if (left + tipRect.width > window.innerWidth - 12) left = window.innerWidth - tipRect.width - 12;
+  if (left < 12) left = 12;
+  if (top + tipRect.height > window.innerHeight - 12) top = rect.top - tipRect.height - 8;
+  if (top < 12) top = 12;
+  tip.style.left = left + 'px';
+  tip.style.top = top + 'px';
+}
+
+function showEventTip(index, anchor) {
+  const event = EVENTS[index - EVENT_START];
+  if (!event) return;
+  const tip = document.getElementById('eventTip');
+  const desc = event.desc ? '<p>' + event.desc + '</p>' : '';
+  tip.innerHTML = '<b>' + event.v + ' · ' + event.name + '</b>' + desc + '<p><b>Effet :</b> ' + event.rule + '</p>';
+  eventTipShown = true;
+  placeEventTip(anchor);
+}
+
+function eventHoldRow(target) {
+  return target && target.closest ? target.closest('#eventsSetup .role') : null;
+}
+
+function beginEventHold(id, x, y, target) {
+  const row = eventHoldRow(target);
+  if (!row || current !== 'setup') return;
+  const box = row.querySelector('[data-event]');
+  if (!box) return;
+  cancelEventTipHold();
+  eventTipHold = { id, x, y, index: Number(box.dataset.event), row };
+  eventTipTimer = setTimeout(() => {
+    if (!eventTipHold) return;
+    showEventTip(eventTipHold.index, eventTipHold.row);
+    eventTipTimer = null;
+  }, 500);
+}
+
+function moveEventHold(id, x, y) {
+  if (!eventTipHold || eventTipHold.id !== id) return;
+  if (Math.hypot(x - eventTipHold.x, y - eventTipHold.y) > 10) {
+    const shown = eventTipShown;
+    cancelEventTipHold();
+    if (shown) eventTipSuppressClick = true;
+  }
+}
+
+function endEventHold(id) {
+  if (!eventTipHold || (id != null && eventTipHold.id !== id)) return;
+  const shown = eventTipShown;
+  clearTimeout(eventTipTimer);
+  eventTipTimer = null;
+  eventTipHold = null;
+  hideEventTip();
+  if (shown) eventTipSuppressClick = true;
+}
+
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  beginEventHold(e.pointerId, e.clientX, e.clientY, e.target);
+});
+
+document.addEventListener('pointermove', e => {
+  moveEventHold(e.pointerId, e.clientX, e.clientY);
+});
+
+document.addEventListener('pointerup', e => endEventHold(e.pointerId));
+document.addEventListener('pointercancel', e => endEventHold(e.pointerId));
+
+document.addEventListener('touchstart', e => {
+  if (eventTipHold || e.touches.length !== 1) return;
+  const t = e.touches[0];
+  beginEventHold('touch', t.clientX, t.clientY, e.target);
+}, { passive: true });
+
+document.addEventListener('touchmove', e => {
+  if (!eventTipHold || eventTipHold.id !== 'touch' || e.touches.length !== 1) return;
+  const t = e.touches[0];
+  moveEventHold('touch', t.clientX, t.clientY);
+}, { passive: true });
+
+document.addEventListener('touchend', () => {
+  if (eventTipHold && eventTipHold.id === 'touch') endEventHold('touch');
+}, { passive: true });
+
+document.addEventListener('touchcancel', () => {
+  if (eventTipHold && eventTipHold.id === 'touch') endEventHold('touch');
+}, { passive: true });
+
+document.addEventListener('contextmenu', e => {
+  if (eventHoldRow(e.target)) e.preventDefault();
+});
+
+document.addEventListener('click', e => {
+  if (!eventTipSuppressClick || !eventHoldRow(e.target)) return;
+  eventTipSuppressClick = false;
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
 
 const saved = localStorage.getItem('loveletter');
 if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; gameId = s.gameId || null; }
