@@ -47,10 +47,30 @@
   .drawn-event img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 10px; }
   .drawn-event b { color: #7a1f3d; }
   .drawn-event p { margin: 8px 0 0; }
+  .share { position: fixed; inset: 0; z-index: 40; background: rgba(59,29,29,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .share.hidden { display: none; }
+  .share-box { width: min(520px, 100%); background: #fff8e6; border-radius: 12px; padding: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+  .share-box p { margin: 0 0 10px; }
+  .share-box input { margin-bottom: 10px; }
+  .share-actions { display: flex; gap: 8px; }
+  .share-actions button { flex: 1; padding: 12px; background: #e2cf9f; }
+  .share-actions button.primary { background: #7a1f3d; color: #fff; }
+  .pull-hint { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 25; background: #7a1f3d; color: #fff; padding: 8px 14px; border-radius: 10px; }
 </style>
 </head>
 <body>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<div id="pullHint" class="pull-hint hidden">Glissez pour actualiser</div>
+<div id="sharePopup" class="share hidden" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+  <div class="share-box">
+    <p id="shareTitle">Lien de la partie</p>
+    <input id="shareLink" readonly>
+    <div class="share-actions">
+      <button class="primary" type="button" onclick="copyShareLink()">Copier</button>
+      <button type="button" onclick="closeShare()">Fermer</button>
+    </div>
+  </div>
+</div>
 <button id="backBtn" class="back-arrow hidden" onclick="goBack()" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
   <h1>Love Letter</h1>
@@ -158,6 +178,8 @@ let backTo = 'home';
 let current = 'home';
 let eventsOpen = false;
 let drawnEvent = null;
+let navStack = [];
+let goingBack = false;
 
 function padCounts(arr) {
   const out = Array.isArray(arr) ? arr.slice(0, ALL.length) : [];
@@ -166,6 +188,7 @@ function padCounts(arr) {
 }
 
 function show(id) {
+  if (!goingBack && current && current !== id) navStack.push(current);
   current = id;
   ['home','setup','game','join','rulesPage'].forEach(s => document.getElementById(s).classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
@@ -300,7 +323,9 @@ function startGame() {
   left = counts.slice();
   drawEvent();
   save();
+  publishGameLink();
   show('game');
+  showShare();
 }
 
 function renderGame() {
@@ -329,7 +354,7 @@ function renderGame() {
   document.getElementById('gameTotal').textContent = t + ' cartes encore en jeu';
 }
 
-function play(i, d) { left[i] = Math.min(counts[i], Math.max(0, left[i] + d)); save(); renderGame(); }
+function play(i, d) { left[i] = Math.min(counts[i], Math.max(0, left[i] + d)); save(); publishGameLink(); renderGame(); }
 
 function rulesCard(r, extra) {
   return '<div class="rules">' + imgHtml(r) +
@@ -360,17 +385,142 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.add('hidden'), 5000);
 }
 
-function copyLink() {
-  navigator.clipboard.writeText(location.href).then(
-    () => showToast('Lien copié. Le partage en direct arrivera avec la base de données.'),
-    () => showToast('Impossible de copier le lien.')
+function encodeGame() {
+  return btoa(unescape(encodeURIComponent(JSON.stringify({ counts, left, drawnEvent }))));
+}
+
+function decodeGame(raw) {
+  const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
+  if (!data || !Array.isArray(data.counts) || !Array.isArray(data.left)) return null;
+  return data;
+}
+
+function gameLink() {
+  return location.origin + location.pathname + '#partie=' + encodeGame();
+}
+
+function publishGameLink() {
+  history.replaceState(null, '', gameLink());
+}
+
+function showShare() {
+  document.getElementById('shareLink').value = gameLink();
+  document.getElementById('sharePopup').classList.remove('hidden');
+}
+
+function closeShare() {
+  document.getElementById('sharePopup').classList.add('hidden');
+}
+
+function copyShareLink() {
+  const link = document.getElementById('shareLink').value || gameLink();
+  navigator.clipboard.writeText(link).then(
+    () => showToast('Lien copié.'),
+    () => showToast('Copie le lien affiché.')
   );
 }
 
-function joinGame() { alert('Le partage en direct arrivera à l\'étape suivante.'); }
+function copyLink() {
+  publishGameLink();
+  showShare();
+}
+
+function applySharedGame(raw) {
+  try {
+    const text = String(raw || '').trim();
+    const marker = '#partie=';
+    const at = text.indexOf(marker);
+    const payload = at >= 0 ? text.slice(at + marker.length) : text;
+    const data = decodeGame(payload);
+    if (!data) return false;
+    counts = padCounts(data.counts);
+    left = padCounts(data.left);
+    drawnEvent = Number.isInteger(data.drawnEvent) ? data.drawnEvent : null;
+    save();
+    publishGameLink();
+    show('game');
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function joinGame() {
+  if (!applySharedGame(document.getElementById('joinInput').value)) showToast('Lien de partie invalide.');
+}
+
+function openSharedGame() {
+  if (location.hash.indexOf('#partie=') === 0) applySharedGame(location.href);
+}
+
+window.addEventListener('hashchange', openSharedGame);
+
+function swipeBack() {
+  if (current === 'home') return;
+  if (!document.getElementById('sharePopup').classList.contains('hidden')) return;
+  const prev = navStack.pop() || (current === 'rulesPage' ? backTo : 'home');
+  goingBack = true;
+  show(prev);
+  goingBack = false;
+}
+
+let gesture = null;
+
+function pageAtTop() {
+  return (window.scrollY || document.documentElement.scrollTop || 0) <= 0;
+}
+
+function setPullHint(on, ready) {
+  const hint = document.getElementById('pullHint');
+  hint.classList.toggle('hidden', !on);
+  hint.textContent = ready ? 'Relâchez pour actualiser' : 'Glissez pour actualiser';
+}
+
+document.addEventListener('touchstart', e => {
+  if (e.touches.length !== 1) { gesture = null; return; }
+  const t = e.touches[0];
+  gesture = { x: t.clientX, y: t.clientY, axis: null, pull: 0, dx: 0, atTop: pageAtTop() };
+}, { passive: true });
+
+document.addEventListener('touchmove', e => {
+  if (!gesture || e.touches.length !== 1) return;
+  const t = e.touches[0];
+  const dx = t.clientX - gesture.x;
+  const dy = t.clientY - gesture.y;
+  gesture.dx = dx;
+  if (!gesture.axis && (Math.abs(dx) > 12 || Math.abs(dy) > 12)) {
+    gesture.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+  }
+  if (gesture.axis === 'y' && current === 'game' && gesture.atTop && dy > 0 && document.getElementById('sharePopup').classList.contains('hidden')) {
+    gesture.pull = dy;
+    setPullHint(true, dy >= 70);
+  } else if (gesture.axis !== 'y') {
+    setPullHint(false, false);
+  }
+}, { passive: true });
+
+document.addEventListener('touchend', () => {
+  if (!gesture) return;
+  const axis = gesture.axis;
+  const pull = gesture.pull;
+  const dx = gesture.dx;
+  gesture = null;
+  setPullHint(false, false);
+  if (axis === 'y' && current === 'game' && pull >= 70) {
+    location.reload();
+    return;
+  }
+  if (axis === 'x' && dx >= 70) swipeBack();
+}, { passive: true });
+
+document.addEventListener('touchcancel', () => {
+  gesture = null;
+  setPullHint(false, false);
+}, { passive: true });
 
 const saved = localStorage.getItem('loveletter');
 if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; }
+openSharedGame();
 </script>
 </body>
 </html>
