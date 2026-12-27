@@ -857,4 +857,68 @@ if (document.getElementById('home')) {
   if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; gameId = s.gameId || null; }
   openSharedGame();
 }
+function rankingPullEnabled() {
+  return !!document.getElementById('rankingBody') && window.matchMedia('(max-width: 700px)').matches && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window);
+}
+
+function setRankRefresh(on) {
+  const box = document.getElementById('rankRefresh');
+  if (box) box.classList.toggle('hidden', !on);
+}
+
+function refreshRankingFromPull() {
+  if (!document.getElementById('rankingBody')) return Promise.resolve();
+  setRankRefresh(true);
+  const started = Date.now();
+  return loadPlayers().then(players => {
+    paintRanking(players);
+  }).catch(() => {}).then(() => {
+    const wait = Math.max(0, 450 - (Date.now() - started));
+    return new Promise(resolve => setTimeout(resolve, wait));
+  }).then(() => setRankRefresh(false));
+}
+
+let rankPull = null;
+let rankRefreshing = false;
+
+document.addEventListener('touchstart', e => {
+  if (!rankingPullEnabled() || rankRefreshing || e.touches.length !== 1) { rankPull = null; return; }
+  const t = e.touches[0];
+  rankPull = { x: t.clientX, y: t.clientY, axis: null, pull: 0, atTop: pageAtTop() };
+}, { passive: true });
+
+document.addEventListener('touchmove', e => {
+  if (!rankPull || !rankingPullEnabled() || e.touches.length !== 1) return;
+  const t = e.touches[0];
+  const dx = t.clientX - rankPull.x;
+  const dy = t.clientY - rankPull.y;
+  if (!rankPull.axis && (Math.abs(dx) > 12 || Math.abs(dy) > 12)) {
+    rankPull.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+  }
+  if (rankPull.axis === 'y' && rankPull.atTop && dy > 0) {
+    rankPull.pull = dy;
+    setRankRefresh(dy >= 24);
+  } else if (rankPull.axis !== 'y') {
+    setRankRefresh(false);
+  }
+}, { passive: true });
+
+document.addEventListener('touchend', () => {
+  if (!rankPull) return;
+  const pull = rankPull.pull;
+  const axis = rankPull.axis;
+  rankPull = null;
+  if (axis === 'y' && pull >= 70 && rankingPullEnabled() && !rankRefreshing) {
+    rankRefreshing = true;
+    refreshRankingFromPull().then(() => { rankRefreshing = false; });
+    return;
+  }
+  if (!rankRefreshing) setRankRefresh(false);
+}, { passive: true });
+
+document.addEventListener('touchcancel', () => {
+  rankPull = null;
+  if (!rankRefreshing) setRankRefresh(false);
+}, { passive: true });
+
 if (document.getElementById('rankingBody')) listenRanking();

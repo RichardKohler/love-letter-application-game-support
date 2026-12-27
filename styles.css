@@ -45,7 +45,7 @@
   .ranking td:last-child, .ranking th:last-child { text-align: right; }
   .ranking tbody tr:last-child td { border-bottom: none; }
   .ranking-empty { text-align: center; color: #7a5a4a; }
-  .rank-crown { display: inline-block; margin-left: 6px; line-height: 1; vertical-align: middle; transform: translateY(-10px); }
+  .rank-crown { display: inline-block; margin-left: 6px; line-height: 1; vertical-align: middle; transform: translateY(-3px); }
   .patch-note { background: #fff8e6; border-radius: 12px; padding: 12px 16px; margin: 16px 0; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
   .patch-note h2 { margin: 0; color: #7a1f3d; font-size: 1.2rem; }
   .patch-date { margin: 4px 0 8px; color: #7a5a4a; }
@@ -99,3 +99,10 @@
   .winner-new { display: flex; flex-direction: column; gap: 8px; }
   .winner-new button { width: 100%; padding: 12px; background: #7a1f3d; color: #fff; }
   .pull-hint { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 25; background: #7a1f3d; color: #fff; padding: 8px 14px; border-radius: 10px; }
+  .rank-refresh { display: none; align-items: center; justify-content: center; gap: 8px; margin: 0 0 10px; color: #7a1f3d; }
+  .rank-refresh:not(.hidden) { display: flex; }
+  .rank-spinner { width: 18px; height: 18px; border: 2px solid #e2cf9f; border-top-color: #7a1f3d; border-radius: 50%; animation: rank-spin 0.7s linear infinite; }
+  @keyframes rank-spin { to { transform: rotate(360deg); } }
+  @media (min-width: 701px) {
+    .rank-refresh, .rank-refresh:not(.hidden) { display: none; }
+  }
