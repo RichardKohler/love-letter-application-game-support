@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#7a1f3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Love Letter">
-<link rel="stylesheet" href="styles.css?v=scores">
+<link rel="stylesheet" href="styles.css?v=desktop-52">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -52,8 +52,11 @@
   <section id="home">
     <button class="big" onclick="newGame()">Nouvelle partie</button>
     <button class="big ghost" onclick="show('join')">Rejoindre une partie</button>
-    <button class="big ghost" onclick="showRules('home')">Voir les règles</button>
-    <a class="big ghost" href="classement.html">Classement</a>
+    <button class="big ghost" onclick="showRules('home')">Règles</button>
+    <div class="home-pair">
+      <a class="big ghost" href="classement.html" aria-label="Classement"><img class="btn-home-icon" src="assets/Classement.png" alt=""></a>
+      <a class="big ghost" href="patch-notes.html" aria-label="Notes de patch"><img class="btn-home-icon" src="assets/Note de patch.png" alt=""></a>
+    </div>
     <div class="home-footer">
       <span>version 1.0</span>
       <span>RKO dev</span>

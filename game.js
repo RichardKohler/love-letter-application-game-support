@@ -443,9 +443,14 @@ function paintRanking(players) {
   const body = document.getElementById('rankingBody');
   if (!body) return;
   const sorted = players.slice().sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, 'fr'));
-  body.innerHTML = sorted.map((p, i) =>
-    '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(p.nom) + '</td><td>' + p.score + '</td></tr>'
-  ).join('');
+  const topScore = sorted.length ? sorted[0].score : null;
+  const allZero = sorted.length > 0 && sorted.every(p => p.score === 0);
+  body.innerHTML = sorted.map((p, i) => {
+    const crown = !allZero && topScore !== null && p.score === topScore
+      ? '<span class="rank-crown" aria-hidden="true">👑</span>'
+      : '';
+    return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(p.nom) + crown + '</td><td>' + p.score + '</td></tr>';
+  }).join('');
 }
 
 function renderRanking() {
