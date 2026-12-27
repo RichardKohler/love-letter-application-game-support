@@ -42,8 +42,11 @@
   .events-head h3 { margin: 0; }
   input[type="checkbox"] { width: 22px; height: 22px; padding: 0; accent-color: #7a1f3d; flex-shrink: 0; }
   .hidden { display: none; }
-  .bar { display: flex; gap: 8px; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .bar button { flex: 1; padding: 12px; background: #e2cf9f; }
+  .rules-toggle { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; }
+  .rules-toggle button { flex: 1; }
+  .rules-toggle label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   input { width: 100%; padding: 12px; font: inherit; border-radius: 10px; border: 1px solid #b89c5f; }
   .toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30; max-width: calc(100% - 80px); background: #7a1f3d; color: #fff; padding: 10px 16px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.25); text-align: center; }
   .drawn-event { background: #fff8e6; border-radius: 12px; padding: 12px; margin: 8px 0 16px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
@@ -90,6 +93,7 @@
     <div id="setupList"></div>
     <div class="total" id="setupTotal"></div>
     <button class="big" onclick="startGame()">Commencer la partie</button>
+    <button class="big ghost" onclick="copyLink()">Copier le lien</button>
     <button class="big ghost" onclick="show('home')">Retour</button>
   </section>
 
@@ -98,10 +102,13 @@
     <h2>Cartes encore en jeu</h2>
     <div class="total" id="gameTotal"></div>
     <div id="gameList"></div>
-    <button class="big" type="button" onclick="refreshFromLink()">Actualiser</button>
+    <div id="gameRules" class="hidden"></div>
     <div class="bar">
       <button onclick="copyLink()">Copier le lien</button>
-      <button onclick="showRules('game')">Règles</button>
+      <div class="rules-toggle">
+        <button onclick="showRules('game')">Règles</button>
+        <label><input type="checkbox" id="showGameRules" onchange="toggleGameRules(this.checked)"> Afficher les règles</label>
+      </div>
       <button onclick="show('home')">Accueil</button>
     </div>
   </section>
@@ -338,7 +345,7 @@ function renderDrawnEvent() {
 
 function startGame() {
   if (!eventsOpen) clearEvents();
-  if (counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0) === 0) { alert('Ajoute au moins une carte.'); return; }
+  if (counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0) === 0) { alert('Ajoute au moins une carte.'); return false; }
   left = counts.slice();
   drawEvent();
   gameId = newGameId();
@@ -346,7 +353,9 @@ function startGame() {
   publishGameLink();
   writeGame();
   listenGame();
+  resetGameRules();
   show('game');
+  return true;
 }
 
 function renderGame() {
@@ -373,6 +382,32 @@ function renderGame() {
   }
   const t = left.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
   document.getElementById('gameTotal').textContent = t + ' cartes encore en jeu';
+  renderGameRules();
+}
+
+function resetGameRules() {
+  const box = document.getElementById('showGameRules');
+  if (box) box.checked = false;
+  renderGameRules();
+}
+
+function toggleGameRules(checked) {
+  renderGameRules();
+}
+
+function renderGameRules() {
+  const box = document.getElementById('gameRules');
+  const checked = document.getElementById('showGameRules').checked;
+  if (!checked) {
+    box.innerHTML = '';
+    box.classList.add('hidden');
+    return;
+  }
+  const cards = [];
+  ALL.forEach((r, i) => { if (i < EVENT_START && counts[i] > 0) cards.push(rulesCard(r)); });
+  if (drawnEvent != null && EVENTS[drawnEvent]) cards.push(rulesCard(EVENTS[drawnEvent]));
+  box.innerHTML = cards.join('');
+  box.classList.remove('hidden');
 }
 
 function play(i, d) { left[i] = Math.min(counts[i], Math.max(0, left[i] + d)); save(); publishGameLink(); writeGame(); renderGame(); }
@@ -489,17 +524,40 @@ function closeShare() {
   document.getElementById('sharePopup').classList.add('hidden');
 }
 
+function fallbackCopy(text) {
+  const input = document.createElement('textarea');
+  input.value = text;
+  input.setAttribute('readonly', '');
+  input.style.position = 'fixed';
+  input.style.top = '0';
+  input.style.left = '-9999px';
+  document.body.appendChild(input);
+  input.focus();
+  input.select();
+  input.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(input);
+  return ok;
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+
 function copyShareLink() {
   const link = document.getElementById('shareLink').value || gameLink();
-  navigator.clipboard.writeText(link).then(
-    () => showToast('Lien copié.'),
-    () => showToast('Copie le lien affiché.')
-  );
+  copyText(link).then(ok => showToast(ok ? 'Lien copié.' : link));
 }
 
 function copyLink() {
-  publishGameLink();
-  showShare();
+  if (current === 'setup' && !startGame()) return;
+  else if (current === 'game') publishGameLink();
+  const link = gameLink();
+  copyText(link).then(ok => showToast(ok ? 'Lien copié.' : link));
 }
 
 function applySharedGame(raw) {
@@ -518,6 +576,7 @@ function applySharedGame(raw) {
     publishGameLink();
     listenGame();
     ensureGameDoc();
+    resetGameRules();
     show('game');
     return true;
   } catch (e) {
@@ -531,24 +590,6 @@ function joinGame() {
 
 function openSharedGame() {
   if (location.hash.indexOf('#partie=') === 0) applySharedGame(location.href);
-}
-
-function refreshFromLink() {
-  const fromLink = () => {
-    if (location.hash.indexOf('#partie=') !== 0 || !applySharedGame(location.href)) {
-      showToast('Aucun état de partie dans le lien.');
-      return;
-    }
-    showToast('Partie actualisée depuis le lien.');
-  };
-  if (!gameId) { fromLink(); return; }
-  db.collection('parties').doc(gameId).get().then(doc => {
-    if (!doc.exists) return writeGame().then(() => showToast('Partie créée dans Firestore.'));
-    const raw = doc.data() && doc.data().etat;
-    if (!raw) { fromLink(); return; }
-    applyRemoteState(typeof raw === 'string' ? JSON.parse(raw) : raw);
-    showToast('Partie actualisée depuis Firestore.');
-  }).catch(() => fromLink());
 }
 
 window.addEventListener('hashchange', openSharedGame);
