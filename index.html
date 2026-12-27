@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compteur Love Letter</title>
-<link rel="icon" type="image/png" href="icon.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="manifest" href="manifest.json?v=2">
 <meta name="theme-color" content="#7a1f3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Love Letter">
@@ -22,6 +22,10 @@
   .ghost { background: #e2cf9f; color: #3b1d1d; }
   .role { display: flex; align-items: center; gap: 12px; background: #fff8e6; border-radius: 12px; padding: 10px; margin: 8px 0; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
   .role.empty { opacity: .45; }
+  .role.off { opacity: .55; }
+  .role input[type="checkbox"] { width: 22px; height: 22px; flex-shrink: 0; accent-color: #7a1f3d; }
+  .pick { display: flex; gap: 8px; margin: 8px 0 4px; }
+  .pick button { flex: 1; padding: 10px; background: #e2cf9f; }
   .img { width: 56px; height: 72px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-weight: bold; flex-shrink: 0; overflow: hidden; }
   .img img { width: 100%; height: 100%; object-fit: cover; }
   .info { flex: 1; }
@@ -53,6 +57,10 @@
 
   <section id="setup" class="hidden">
     <h2>Composition du paquet</h2>
+    <div class="pick">
+      <button type="button" onclick="setAllV2(true)">Inclure toute la V2</button>
+      <button type="button" onclick="setAllV2(false)">Retirer la V2</button>
+    </div>
     <div id="setupList"></div>
     <div class="total" id="setupTotal"></div>
     <button class="big" onclick="startGame()">Commencer la partie</button>
@@ -122,11 +130,18 @@ const EXT_V2 = [
   { v: 0, name: 'Trésorier', qty: 1, image: 'Tresorier.png', rule: "Lors du dénouement final, si vous avez le plus grand nombre d'occurrences d'une même valeur parmi vos cartes jouées, gagnez 1 pion Faveur." }
 ];
 // Pour mettre une vraie image : ajouter image: 'garde.jpg' dans le rôle.
+const ALL = ROLES.concat(EXT_V2);
 
-let counts = ROLES.map(() => 0);   // composition de départ
-let left = ROLES.map(() => 0);     // cartes encore en jeu
+let counts = ALL.map(() => 0);   // composition de départ
+let left = ALL.map(() => 0);     // cartes encore en jeu
 let backTo = 'home';
 let current = 'home';
+
+function padCounts(arr) {
+  const out = Array.isArray(arr) ? arr.slice(0, ALL.length) : [];
+  while (out.length < ALL.length) out.push(0);
+  return out;
+}
 
 function show(id) {
   current = id;
@@ -149,21 +164,40 @@ function imgHtml(r) {
   return '<div class="img" style="background:' + r.color + '"><div style="font-size:1.4rem">' + r.v + '</div><div style="font-size:.8rem">' + initials(r.name) + '</div></div>';
 }
 
-function newGame() { counts = ROLES.map(() => 0); show('setup'); }
+function newGame() {
+  counts = ALL.map(() => 0);
+  const list = document.getElementById('setupList');
+  delete list.dataset.ready;
+  show('setup');
+}
+
+function setupRow(r, i) {
+  const v2 = i >= ROLES.length;
+  const check = v2
+    ? '<input type="checkbox" data-v2="' + i + '" onchange="toggleV2(' + i + ', this.checked)"' + (counts[i] > 0 ? ' checked' : '') + ' aria-label="Inclure ' + r.name + '">'
+    : '';
+  return '<div class="role' + (v2 && counts[i] === 0 ? ' off' : '') + '" data-setup="' + i + '">' + check + imgHtml(r) +
+    '<div class="info"><b>' + r.v + ' · ' + r.name + '</b>' + (v2 ? '<br><small>x' + r.qty + ' dans l\'extension</small>' : '') + '</div>' +
+    '<div class="ctrl"><button onclick="change(' + i + ',-1)">−</button><span data-count="' + i + '">' + counts[i] + '</span><button onclick="change(' + i + ',1)">+</button></div></div>';
+}
 
 function renderSetup() {
   const list = document.getElementById('setupList');
   if (!list.dataset.ready) {
-    list.innerHTML = ROLES.map((r, i) =>
-      '<div class="role">' + imgHtml(r) +
-      '<div class="info"><b>' + r.v + ' · ' + r.name + '</b></div>' +
-      '<div class="ctrl"><button onclick="change(' + i + ',-1)">−</button><span data-count="' + i + '">' + counts[i] + '</span><button onclick="change(' + i + ',1)">+</button></div></div>'
-    ).join('');
+    list.innerHTML =
+      '<h3 class="rules-section">Jeu de base</h3>' +
+      ROLES.map((r, i) => setupRow(r, i)).join('') +
+      '<h3 class="rules-section">Extension V2</h3>' +
+      EXT_V2.map((r, i) => setupRow(r, ROLES.length + i)).join('');
     list.dataset.ready = '1';
   } else {
-    ROLES.forEach((_, i) => {
+    ALL.forEach((_, i) => {
       const span = list.querySelector('[data-count="' + i + '"]');
       if (span) span.textContent = counts[i];
+      const box = list.querySelector('[data-v2="' + i + '"]');
+      if (box) box.checked = counts[i] > 0;
+      const row = list.querySelector('[data-setup="' + i + '"]');
+      if (row && i >= ROLES.length) row.classList.toggle('off', counts[i] === 0);
     });
   }
   const t = counts.reduce((a, b) => a + b, 0);
@@ -171,6 +205,16 @@ function renderSetup() {
 }
 
 function change(i, d) { counts[i] = Math.max(0, counts[i] + d); renderSetup(); }
+
+function toggleV2(i, checked) {
+  counts[i] = checked ? (counts[i] > 0 ? counts[i] : EXT_V2[i - ROLES.length].qty) : 0;
+  renderSetup();
+}
+
+function setAllV2(include) {
+  EXT_V2.forEach((r, i) => { counts[ROLES.length + i] = include ? r.qty : 0; });
+  renderSetup();
+}
 
 function startGame() {
   if (counts.reduce((a, b) => a + b, 0) === 0) { alert('Ajoute au moins une carte.'); return; }
@@ -183,14 +227,14 @@ function renderGame() {
   const list = document.getElementById('gameList');
   const key = counts.join(',');
   if (list.dataset.key !== key) {
-    list.innerHTML = ROLES.map((r, i) => counts[i] === 0 ? '' :
+    list.innerHTML = ALL.map((r, i) => counts[i] === 0 ? '' :
       '<div class="role' + (left[i] === 0 ? ' empty' : '') + '" data-role="' + i + '">' + imgHtml(r) +
       '<div class="info"><b>' + r.v + ' · ' + r.name + '</b><br><small data-left="' + i + '">' + left[i] + ' sur ' + counts[i] + '</small></div>' +
       '<div class="ctrl"><button onclick="play(' + i + ',-1)">−</button><span data-left-count="' + i + '">' + left[i] + '</span><button onclick="play(' + i + ',1)">+</button></div></div>'
     ).join('');
     list.dataset.key = key;
   } else {
-    ROLES.forEach((_, i) => {
+    ALL.forEach((_, i) => {
       if (counts[i] === 0) return;
       const row = list.querySelector('[data-role="' + i + '"]');
       const small = list.querySelector('[data-left="' + i + '"]');
@@ -230,7 +274,7 @@ function copyLink() {
 function joinGame() { alert('Le partage en direct arrivera à l\'étape suivante.'); }
 
 const saved = localStorage.getItem('loveletter');
-if (saved) { const s = JSON.parse(saved); counts = s.counts; left = s.left; }
+if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); }
 </script>
 </body>
 </html>
