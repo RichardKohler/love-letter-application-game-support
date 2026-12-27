@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="styles.css?v=desktop-title">
+<link rel="stylesheet" href="styles.css?v=favor-title">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -53,6 +53,7 @@
 <main>
   <h1>Love Letter</h1>
   <p class="home-extension" data-i18n="subtitle">Faveurs &amp; Trahisons</p>
+  <p class="page-extension" data-i18n="favorTitle">Faveur et Trahison</p>
 
   <section id="home">
     <button class="big" onclick="newGame()" data-i18n="newGame">Nouvelle partie</button>
@@ -83,7 +84,7 @@
     <div class="total" id="gameTotal"></div>
     <div id="gameList"></div>
     <p id="winnerAnnounce" class="winner-announce hidden" role="status"></p>
-    <button class="big winner-btn" type="button" onclick="openWinner()" data-i18n="announceWinner">Annoncer un vainqueur</button>
+    <button class="big winner-btn" type="button" onclick="openWinner()" data-i18n="announceWinner">👑 Annoncer un vainqueur 👑</button>
     <div class="bar">
       <button onclick="copyLink()" data-i18n="copyLink">Copier le lien</button>
       <button onclick="showRules('game')" data-i18n="rules">Règles</button>
@@ -112,7 +113,7 @@
     <button class="big ghost" onclick="show(backTo)" data-i18n="back">Retour</button>
   </section>
 </main>
-<script src="i18n.js?v=lang"></script>
+<script src="i18n.js?v=favor-title"></script>
 <script src="game.js?v=lang"></script>
 </body>
 </html>

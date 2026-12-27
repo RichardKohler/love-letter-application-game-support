@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="styles.css?v=lang">
+<link rel="stylesheet" href="styles.css?v=favor-title">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -16,7 +16,9 @@
 <body>
 <button class="back-arrow" onclick="location.href='index.html'" aria-label="Retour" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
-  <h1 data-i18n="ranking">Classement</h1>
+  <h1>Love Letter</h1>
+  <p class="page-extension" data-i18n="favorTitle">Faveur et Trahison</p>
+  <h2 class="page-heading" data-i18n="ranking">Classement</h2>
   <div id="rankRefresh" class="rank-refresh hidden" role="status" aria-live="polite">
     <span class="rank-spinner" aria-hidden="true"></span>
     <span data-i18n="refreshing">Actualisation…</span>
@@ -37,7 +39,7 @@
   </table>
   <a class="big ghost" href="index.html" data-i18n="backHome">Retour à l'accueil</a>
 </main>
-<script src="i18n.js?v=lang"></script>
+<script src="i18n.js?v=favor-title"></script>
 <script src="game.js?v=lang"></script>
 </body>
 </html>
