@@ -24,8 +24,6 @@
   .role.empty { opacity: .45; }
   .role.off { opacity: .55; }
   .role input[type="checkbox"] { width: 22px; height: 22px; flex-shrink: 0; accent-color: #7a1f3d; }
-  .pick { display: flex; gap: 8px; margin: 8px 0 4px; }
-  .pick button { flex: 1; padding: 10px; background: #e2cf9f; }
   .img { width: 56px; height: 72px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-weight: bold; flex-shrink: 0; overflow: hidden; }
   .img img { width: 100%; height: 100%; object-fit: cover; }
   .info { flex: 1; }
@@ -57,10 +55,6 @@
 
   <section id="setup" class="hidden">
     <h2>Composition du paquet</h2>
-    <div class="pick">
-      <button type="button" onclick="setAllV2(true)">Inclure toute la V2</button>
-      <button type="button" onclick="setAllV2(false)">Retirer la V2</button>
-    </div>
     <div id="setupList"></div>
     <div class="total" id="setupTotal"></div>
     <button class="big" onclick="startGame()">Commencer la partie</button>
@@ -177,8 +171,12 @@ function setupRow(r, i) {
     ? '<input type="checkbox" data-v2="' + i + '" onchange="toggleV2(' + i + ', this.checked)"' + (counts[i] > 0 ? ' checked' : '') + ' aria-label="Inclure ' + r.name + '">'
     : '';
   return '<div class="role' + (v2 && counts[i] === 0 ? ' off' : '') + '" data-setup="' + i + '">' + check + imgHtml(r) +
-    '<div class="info"><b>' + r.v + ' · ' + r.name + '</b>' + (v2 ? '<br><small>x' + r.qty + ' dans l\'extension</small>' : '') + '</div>' +
+    '<div class="info"><b>' + r.v + ' · ' + r.name + '</b></div>' +
     '<div class="ctrl"><button onclick="change(' + i + ',-1)">−</button><span data-count="' + i + '">' + counts[i] + '</span><button onclick="change(' + i + ',1)">+</button></div></div>';
+}
+
+function v2SetupOrder() {
+  return EXT_V2.map((r, i) => ({ r, i })).sort((a, b) => a.r.v - b.r.v || a.r.name.localeCompare(b.r.name, 'fr'));
 }
 
 function renderSetup() {
@@ -188,7 +186,7 @@ function renderSetup() {
       '<h3 class="rules-section">Jeu de base</h3>' +
       ROLES.map((r, i) => setupRow(r, i)).join('') +
       '<h3 class="rules-section">Extension V2</h3>' +
-      EXT_V2.map((r, i) => setupRow(r, ROLES.length + i)).join('');
+      v2SetupOrder().map(({ r, i }) => setupRow(r, ROLES.length + i)).join('');
     list.dataset.ready = '1';
   } else {
     ALL.forEach((_, i) => {
@@ -208,11 +206,6 @@ function change(i, d) { counts[i] = Math.max(0, counts[i] + d); renderSetup(); }
 
 function toggleV2(i, checked) {
   counts[i] = checked ? (counts[i] > 0 ? counts[i] : EXT_V2[i - ROLES.length].qty) : 0;
-  renderSetup();
-}
-
-function setAllV2(include) {
-  EXT_V2.forEach((r, i) => { counts[ROLES.length + i] = include ? r.qty : 0; });
   renderSetup();
 }
 
