@@ -42,11 +42,9 @@
   .events-head h3 { margin: 0; }
   input[type="checkbox"] { width: 22px; height: 22px; padding: 0; accent-color: #7a1f3d; flex-shrink: 0; }
   .hidden { display: none; }
-  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .bar { display: flex; gap: 8px; }
   .bar button { flex: 1; padding: 12px; background: #e2cf9f; }
-  .rules-toggle { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; }
-  .rules-toggle button { flex: 1; }
-  .rules-toggle label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .rules-all { display: flex; align-items: center; gap: 8px; margin: 8px 0 12px; }
   input { width: 100%; padding: 12px; font: inherit; border-radius: 10px; border: 1px solid #b89c5f; }
   .toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30; max-width: calc(100% - 80px); background: #7a1f3d; color: #fff; padding: 10px 16px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.25); text-align: center; }
   .drawn-event { background: #fff8e6; border-radius: 12px; padding: 12px; margin: 8px 0 16px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
@@ -102,13 +100,9 @@
     <h2>Cartes encore en jeu</h2>
     <div class="total" id="gameTotal"></div>
     <div id="gameList"></div>
-    <div id="gameRules" class="hidden"></div>
     <div class="bar">
       <button onclick="copyLink()">Copier le lien</button>
-      <div class="rules-toggle">
-        <button onclick="showRules('game')">Règles</button>
-        <label><input type="checkbox" id="showGameRules" onchange="toggleGameRules(this.checked)"> Afficher les règles</label>
-      </div>
+      <button onclick="showRules('game')">Règles</button>
       <button onclick="show('home')">Accueil</button>
     </div>
   </section>
@@ -124,6 +118,13 @@
   <section id="rulesPage" class="hidden">
     <h2>Règles des personnages</h2>
     <div id="rulesList"></div>
+    <button class="big ghost" onclick="show(backTo)">Retour</button>
+  </section>
+
+  <section id="gameRulesPage" class="hidden">
+    <h2>Règles de la partie</h2>
+    <label class="rules-all"><input type="checkbox" id="showAllCharacters" onchange="renderGameRulesPage()"> Afficher tous les personnages</label>
+    <div id="gameRulesList"></div>
     <button class="big ghost" onclick="show(backTo)">Retour</button>
   </section>
 </main>
@@ -214,7 +215,7 @@ function padCounts(arr) {
 function show(id) {
   if (!goingBack && current && current !== id) navStack.push(current);
   current = id;
-  ['home','setup','game','join','rulesPage'].forEach(s => document.getElementById(s).classList.add('hidden'));
+  ['home','setup','game','join','rulesPage','gameRulesPage'].forEach(s => document.getElementById(s).classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
   document.getElementById('backBtn').classList.toggle('hidden', id === 'home');
   document.getElementById('byline').classList.remove('hidden');
@@ -223,7 +224,7 @@ function show(id) {
 }
 
 function goBack() {
-  if (current === 'rulesPage') show(backTo);
+  if (current === 'rulesPage' || current === 'gameRulesPage') show(backTo);
   else show('home');
 }
 
@@ -353,7 +354,6 @@ function startGame() {
   publishGameLink();
   writeGame();
   listenGame();
-  resetGameRules();
   show('game');
   return true;
 }
@@ -382,32 +382,6 @@ function renderGame() {
   }
   const t = left.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
   document.getElementById('gameTotal').textContent = t + ' cartes encore en jeu';
-  renderGameRules();
-}
-
-function resetGameRules() {
-  const box = document.getElementById('showGameRules');
-  if (box) box.checked = false;
-  renderGameRules();
-}
-
-function toggleGameRules(checked) {
-  renderGameRules();
-}
-
-function renderGameRules() {
-  const box = document.getElementById('gameRules');
-  const checked = document.getElementById('showGameRules').checked;
-  if (!checked) {
-    box.innerHTML = '';
-    box.classList.add('hidden');
-    return;
-  }
-  const cards = [];
-  ALL.forEach((r, i) => { if (i < EVENT_START && counts[i] > 0) cards.push(rulesCard(r)); });
-  if (drawnEvent != null && EVENTS[drawnEvent]) cards.push(rulesCard(EVENTS[drawnEvent]));
-  box.innerHTML = cards.join('');
-  box.classList.remove('hidden');
 }
 
 function play(i, d) { left[i] = Math.min(counts[i], Math.max(0, left[i] + d)); save(); publishGameLink(); writeGame(); renderGame(); }
@@ -417,8 +391,23 @@ function rulesCard(r, extra) {
     '<div class="rules-text"><b>' + r.v + ' · ' + r.name + '</b>' + (extra || '') + '<br>' + r.rule + '</div></div>';
 }
 
+function renderGameRulesPage() {
+  const all = document.getElementById('showAllCharacters').checked;
+  const base = ROLES.map((r, i) => all || counts[i] > 0 ? rulesCard(r) : '').join('');
+  const ext = EXT_V2.map((r, i) => all || counts[ROLES.length + i] > 0 ? rulesCard(r, ' · x' + r.qty) : '').join('');
+  document.getElementById('gameRulesList').innerHTML =
+    (base ? '<h3 class="rules-section">Jeu de base</h3>' + base : '') +
+    (ext ? '<h3 class="rules-section">Extension V2</h3>' + ext : '');
+}
+
 function showRules(from) {
   backTo = from;
+  if (from === 'game') {
+    document.getElementById('showAllCharacters').checked = false;
+    renderGameRulesPage();
+    show('gameRulesPage');
+    return;
+  }
   const base = ROLES.slice().reverse().map(r => rulesCard(r)).join('');
   const ext = EXT_V2.map(r => rulesCard(r, ' · x' + r.qty)).join('');
   const events = EVENTS.map(r => rulesCard(r)).join('');
@@ -576,7 +565,6 @@ function applySharedGame(raw) {
     publishGameLink();
     listenGame();
     ensureGameDoc();
-    resetGameRules();
     show('game');
     return true;
   } catch (e) {
@@ -597,7 +585,7 @@ window.addEventListener('hashchange', openSharedGame);
 function swipeBack() {
   if (current === 'home') return;
   if (!document.getElementById('sharePopup').classList.contains('hidden')) return;
-  const prev = navStack.pop() || (current === 'rulesPage' ? backTo : 'home');
+  const prev = navStack.pop() || (current === 'rulesPage' || current === 'gameRulesPage' ? backTo : 'home');
   goingBack = true;
   show(prev);
   goingBack = false;
