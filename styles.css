@@ -1,6 +1,11 @@
 * { box-sizing: border-box; }
-  body { margin: 0; font-family: "IM Fell English", Georgia, serif; background: #f3e6c8; color: #3b1d1d; }
-  body.home-screen { font-family: "IM Fell English", Georgia, serif; background-color: #f3e6c8; background-image: url("assets/fond-ecran-accueil/Background image.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
+  @font-face { font-family: "SiteDigits"; src: local("Georgia"), local("Times New Roman"); font-weight: 400; font-style: normal; unicode-range: U+0030-0039; }
+  @font-face { font-family: "SiteDigits"; src: local("Georgia Bold"), local("Georgia-Bold"), local("Times New Roman Bold"); font-weight: 700; font-style: normal; unicode-range: U+0030-0039; }
+  @font-face { font-family: "SiteDigits"; src: local("Georgia Italic"), local("Georgia-Italic"), local("Times New Roman Italic"); font-weight: 400; font-style: italic; unicode-range: U+0030-0039; }
+  @font-face { font-family: "SiteDigits"; src: local("Georgia Bold Italic"), local("Georgia-BoldItalic"), local("Times New Roman Bold Italic"); font-weight: 700; font-style: italic; unicode-range: U+0030-0039; }
+  body { margin: 0; font-family: "SiteDigits", "IM Fell English", Georgia, serif; background: #f3e6c8; color: #3b1d1d; }
+  body.home-screen { font-family: "SiteDigits", "IM Fell English", Georgia, serif; background-color: #f3e6c8; background-image: url("assets/fond-ecran-accueil/Background image.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
+  .num { font-family: Georgia, "Times New Roman", serif; }
   body.home-screen .home-footer { font-family: Georgia, serif; }
   .home-pair { display: contents; }
   @media (max-width: 700px) {
@@ -28,12 +33,12 @@
   .back-arrow { position: fixed; top: 12px; left: 12px; z-index: 20; width: 44px; height: 44px; padding: 0; background: #e2cf9f; color: #7a1f3d; }
   .back-arrow svg { width: 22px; height: 22px; display: block; }
   h1 { text-align: center; color: #7a1f3d; margin-bottom: 0; }
-  .home-extension { display: none; text-align: center; color: #7a1f3d; font-family: "IM Fell English", Georgia, serif; font-weight: 400; font-style: italic; margin: 2px 0 0; line-height: 1.15; }
+  .home-extension { display: none; text-align: center; color: #7a1f3d; font-family: "SiteDigits", "IM Fell English", Georgia, serif; font-weight: 400; font-style: italic; margin: 2px 0 0; line-height: 1.15; }
   body.home-screen .home-extension { display: block; font-size: 29px; }
   @media (max-width: 700px) {
-    body.home-screen h1 { font-family: "IM Fell English", Georgia, serif; font-weight: bold; transform: translateY(-5px); }
+    body.home-screen h1 { font-family: "SiteDigits", "IM Fell English", Georgia, serif; font-weight: bold; transform: translateY(-5px); }
     body.home-screen .home-extension { font-size: 29px; transform: translateY(-10px); }
-    body.home-screen #home button.big { font-family: "IM Fell English", Georgia, serif; }
+    body.home-screen #home button.big { font-family: "SiteDigits", "IM Fell English", Georgia, serif; }
   }
   @media (min-width: 701px) {
     body.home-screen h1 { font-weight: normal; }
@@ -61,7 +66,7 @@
   @media (min-width: 701px) {
     .home-rules-icon { display: block; height: 40px; order: 2; }
     .home-icon-label,
-    .home-rules-label { display: block; order: 1; font-family: "IM Fell English", Georgia, serif; font-size: 19.6px; line-height: 1.1; }
+    .home-rules-label { display: block; order: 1; font-family: "SiteDigits", "IM Fell English", Georgia, serif; font-size: 19.6px; line-height: 1.1; }
     #home a[href="classement.html"] .btn-home-icon,
     #home a[href="patch-notes.html"] .btn-home-icon { order: 2; }
     #home .home-rules,
@@ -104,7 +109,9 @@
   .rules-section { margin: 16px 0 8px; color: #7a1f3d; }
   .events-head { display: flex; align-items: center; gap: 10px; margin: 16px 0 8px; color: #7a1f3d; }
   .events-head h3 { margin: 0; }
-  #eventsSetup .role { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #eventsSetup .role,
+  #setupList .role,
+  #gameList .role { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .event-tip { position: fixed; z-index: 50; max-width: min(375px, calc(100vw - 24px)); background: #fff8e6; color: #3b1d1d; border: 1px solid #7a1f3d; border-radius: 10px; padding: 10px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.28); font-size: calc(0.95rem + 2px); line-height: 1.35; pointer-events: none; }
   .event-tip b { color: #7a1f3d; }
   .event-tip p { margin: 6px 0 0; }

@@ -772,20 +772,50 @@ function showEventTip(index, anchor) {
   placeEventTip(anchor);
 }
 
+function showRoleTip(index, anchor) {
+  const role = ALL[index];
+  if (!role || index >= EVENT_START || !role.rule) return;
+  const tip = document.getElementById('eventTip');
+  tip.innerHTML = '<b>' + role.v + ' · ' + role.name + '</b><p class="event-tip-desc">' + role.rule + '</p>';
+  eventTipShown = true;
+  placeEventTip(anchor);
+}
+
 function eventHoldRow(target) {
   return target && target.closest ? target.closest('#eventsSetup .role') : null;
 }
 
+function roleHoldRow(target) {
+  if (!target || !target.closest) return null;
+  if (current !== 'setup' && current !== 'game') return null;
+  const row = target.closest('#setupList .role, #gameList .role');
+  if (!row || row.closest('#eventsSetup')) return null;
+  return row;
+}
+
+function tipHoldRow(target) {
+  return eventHoldRow(target) || roleHoldRow(target);
+}
+
 function beginEventHold(id, x, y, target) {
-  const row = eventHoldRow(target);
-  if (!row || current !== 'setup') return;
-  const box = row.querySelector('[data-event]');
-  if (!box) return;
-  cancelEventTipHold();
-  eventTipHold = { id, x, y, index: Number(box.dataset.event), row };
+  const eventRow = eventHoldRow(target);
+  if (eventRow && current === 'setup') {
+    const box = eventRow.querySelector('[data-event]');
+    if (!box) return;
+    cancelEventTipHold();
+    eventTipHold = { id, x, y, kind: 'event', index: Number(box.dataset.event), row: eventRow };
+  } else {
+    const roleRow = roleHoldRow(target);
+    if (!roleRow) return;
+    const index = roleRow.dataset.role != null ? Number(roleRow.dataset.role) : Number(roleRow.dataset.setup);
+    if (!Number.isInteger(index) || index < 0 || index >= EVENT_START) return;
+    cancelEventTipHold();
+    eventTipHold = { id, x, y, kind: 'role', index, row: roleRow };
+  }
   eventTipTimer = setTimeout(() => {
     if (!eventTipHold) return;
-    showEventTip(eventTipHold.index, eventTipHold.row);
+    if (eventTipHold.kind === 'role') showRoleTip(eventTipHold.index, eventTipHold.row);
+    else showEventTip(eventTipHold.index, eventTipHold.row);
     eventTipTimer = null;
   }, 250);
 }
@@ -842,11 +872,11 @@ document.addEventListener('touchcancel', () => {
 }, { passive: true });
 
 document.addEventListener('contextmenu', e => {
-  if (eventHoldRow(e.target)) e.preventDefault();
+  if (tipHoldRow(e.target)) e.preventDefault();
 });
 
 document.addEventListener('click', e => {
-  if (!eventTipSuppressClick || !eventHoldRow(e.target)) return;
+  if (!eventTipSuppressClick || !tipHoldRow(e.target)) return;
   eventTipSuppressClick = false;
   e.preventDefault();
   e.stopPropagation();
