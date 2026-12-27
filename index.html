@@ -125,6 +125,21 @@ const EXT_V2 = [
   { v: 0, name: 'Voleuse', qty: 1, image: 'Voleuse.png', rule: "Si aucun Garde n'a été joué ce tour, nommez un joueur et un rôle. Si votre choix est juste, prenez-lui un pion Faveur. Retirez-vous du round." },
   { v: 0, name: 'Trésorier', qty: 1, image: 'Tresorier.png', rule: "Lors du dénouement final, si vous avez le plus grand nombre d'occurrences d'une même valeur parmi vos cartes jouées, gagnez 1 pion Faveur." }
 ];
+const EVENTS = [
+  { v: 0, name: 'Décret Royal', image: 'DecretRoyal.jpg', rule: "Round appliquant les règles classiques." },
+  { v: 1, name: 'Carnaval des Masques', image: 'CarnavalDesMasques.jpg', rule: "À la fin du round, le joueur possédant la carte de plus faible valeur remporte le jeton, au lieu du joueur possédant la carte de plus forte valeur." },
+  { v: 2, name: 'Le Grand Tournoi', image: 'GrandTournoi.jpg', rule: "À la fin du round, chaque joueur encore en jeu additionne les valeurs de ses trois dernières cartes jouées. Le joueur ayant le total le plus élevé remporte le jeton." },
+  { v: 3, name: 'La Chasse aux Nobles', image: 'ChasseAuxNobles.jpg', rule: "À la fin du round, le joueur possédant la carte de plus forte valeur est éliminé de la course à la victoire. Le joueur ayant la deuxième plus forte valeur remporte le jeton." },
+  { v: 4, name: 'Le Marché Noir', image: 'MarcheNoir.jpg', rule: "Au début du round, après avoir reçu sa première carte, chaque joueur peut choisir de la défausser pour en piocher une nouvelle. Cette possibilité n'est utilisable qu'une seule fois par joueur." },
+  { v: 5, name: 'Mariage Royal', image: 'MariageRoyal.jpg', rule: "Au début du round, deux joueurs sont désignés aléatoirement comme mariés. Si l'un des deux remporte le round, son partenaire remporte également le jeton. Si l'un des deux est éliminé, l'autre subit le même sort." },
+  { v: 6, name: 'Foire des Voyageurs', image: 'FoireDesVoyageurs.jpg', rule: "Chaque fois qu'un joueur est éliminé, celui-ci peut choisir un joueur pour le forcer à échanger sa carte avec un autre joueur." },
+  { v: 7, name: 'Faveur de la Princesse', image: 'FaveurDeLaPrincesse.jpg', rule: "Le vainqueur du round remporte 2 jetons au lieu d'un seul." },
+  { v: 8, name: 'La Guerre de Succession', image: 'GuerreDeSuccession.jpg', rule: "À la fin du round, le joueur ayant éliminé le plus d'adversaires remporte le jeton, quelle que soit la valeur de sa carte en main ou même s'il a été éliminé. Le décompte habituel des cartes ne s'applique pas." },
+  { v: 9, name: 'La Protection Royale', image: 'ProtectionRoyale.jpg', rule: "À la fin du premier tour, le joueur ayant posé la carte de plus forte valeur bénéficie d'une immunité contre tous les effets des cartes adverses jusqu'à la fin du tour suivant." },
+  { v: 10, name: 'Le Pacte des Ombres', image: 'PacteDesOmbres.jpg', rule: "Au début du round, chaque joueur choisit secrètement un autre joueur. Si deux joueurs se choisissent mutuellement, ils sont protégés contre les effets de ciblage l'un de l'autre pendant ce round." },
+  { v: 11, name: 'La Fortune du Destin', image: 'FortuneDuDestin.jpg', rule: "Au début du round, une valeur de carte est tirée au hasard. Le joueur qui possède cette valeur à la fin du round remporte le jeton, indépendamment des autres cartes. Le décompte habituel des cartes ne s'applique pas." },
+  { v: 12, name: 'Disgrâce Royale', image: 'DisgraceRoyale.png', rule: "À la fin du round, le vainqueur peut choisir de renoncer à son jeton de faveur pour défausser tous les jetons de faveur d'un autre joueur." }
+];
 // Pour mettre une vraie image : ajouter image: 'garde.jpg' dans le rôle.
 const ALL = ROLES.concat(EXT_V2);
 
@@ -242,9 +257,11 @@ function showRules(from) {
   backTo = from;
   const base = ROLES.slice().reverse().map(r => rulesCard(r)).join('');
   const ext = EXT_V2.map(r => rulesCard(r, ' · x' + r.qty)).join('');
+  const events = EVENTS.map(r => rulesCard(r)).join('');
   document.getElementById('rulesList').innerHTML =
     '<h3 class="rules-section">Jeu de base</h3>' + base +
-    '<h3 class="rules-section">Extension V2</h3>' + ext;
+    '<h3 class="rules-section">Extension V2</h3>' + ext +
+    '<h3 class="rules-section">Événements</h3>' + events;
   show('rulesPage');
 }
 
