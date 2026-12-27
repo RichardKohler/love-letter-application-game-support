@@ -57,6 +57,11 @@
   @media (max-width: 700px) {
     #home .big:not(.ghost) { font-weight: normal; }
   }
+  @media (min-width: 701px) {
+    body.home-screen h1 { font-size: 43px; transform: translateY(-4px); }
+    body.home-screen .home-extension { text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
+    #home .big:not(.ghost) { font-weight: normal; }
+  }
   #home a[href="classement.html"],
   #home a[href="patch-menu.html"] { gap: 0; height: 52px; padding-top: 6px; padding-bottom: 6px; }
   #home a[href="classement.html"] { overflow: visible; padding-top: 0; padding-bottom: 0; }
@@ -88,6 +93,9 @@
   }
   #home a[href="classement.html"] .btn-home-icon { height: 58px; }
   .menu-pair { display: flex; flex-direction: column; }
+  @media (min-width: 701px) {
+    .menu-pair { gap: 12px; }
+  }
   .menu-settings-icon { width: 40px; height: 40px; color: #fff; }
   @media (max-width: 700px) {
     .menu-pair { flex-direction: row; gap: 8px; }
