@@ -22,8 +22,6 @@
   .ghost { background: #e2cf9f; color: #3b1d1d; }
   .role { display: flex; align-items: center; gap: 12px; background: #fff8e6; border-radius: 12px; padding: 10px; margin: 8px 0; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
   .role.empty { opacity: .45; }
-  .role.off { opacity: .55; }
-  .role input[type="checkbox"] { width: 22px; height: 22px; flex-shrink: 0; accent-color: #7a1f3d; }
   .img { width: 56px; height: 72px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; font-weight: bold; flex-shrink: 0; overflow: hidden; }
   .img img { width: 100%; height: 100%; object-fit: cover; }
   .info { flex: 1; }
@@ -168,11 +166,7 @@ function newGame() {
 }
 
 function setupRow(r, i) {
-  const v2 = i >= ROLES.length;
-  const check = v2
-    ? '<input type="checkbox" data-v2="' + i + '" onchange="toggleV2(' + i + ', this.checked)"' + (counts[i] > 0 ? ' checked' : '') + ' aria-label="Inclure ' + r.name + '">'
-    : '';
-  return '<div class="role' + (v2 && counts[i] === 0 ? ' off' : '') + '" data-setup="' + i + '">' + check + imgHtml(r) +
+  return '<div class="role" data-setup="' + i + '">' + imgHtml(r) +
     '<div class="info"><b>' + r.v + ' · ' + r.name + '</b></div>' +
     '<div class="ctrl"><button onclick="change(' + i + ',-1)">−</button><span data-count="' + i + '">' + counts[i] + '</span><button onclick="change(' + i + ',1)">+</button></div></div>';
 }
@@ -194,10 +188,6 @@ function renderSetup() {
     ALL.forEach((_, i) => {
       const span = list.querySelector('[data-count="' + i + '"]');
       if (span) span.textContent = counts[i];
-      const box = list.querySelector('[data-v2="' + i + '"]');
-      if (box) box.checked = counts[i] > 0;
-      const row = list.querySelector('[data-setup="' + i + '"]');
-      if (row && i >= ROLES.length) row.classList.toggle('off', counts[i] === 0);
     });
   }
   const t = counts.reduce((a, b) => a + b, 0);
@@ -205,11 +195,6 @@ function renderSetup() {
 }
 
 function change(i, d) { counts[i] = Math.max(0, counts[i] + d); renderSetup(); }
-
-function toggleV2(i, checked) {
-  counts[i] = checked ? (counts[i] > 0 ? counts[i] : EXT_V2[i - ROLES.length].qty) : 0;
-  renderSetup();
-}
 
 function startGame() {
   if (counts.reduce((a, b) => a + b, 0) === 0) { alert('Ajoute au moins une carte.'); return; }
