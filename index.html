@@ -35,11 +35,18 @@
   .rules b { color: #7a1f3d; }
   .rules-text { flex: 1; }
   .rules-section { margin: 16px 0 8px; color: #7a1f3d; }
+  .events-head { display: flex; align-items: center; gap: 10px; margin: 16px 0 8px; color: #7a1f3d; }
+  .events-head h3 { margin: 0; }
+  input[type="checkbox"] { width: 22px; height: 22px; padding: 0; accent-color: #7a1f3d; flex-shrink: 0; }
   .hidden { display: none; }
   .bar { display: flex; gap: 8px; }
   .bar button { flex: 1; padding: 12px; background: #e2cf9f; }
   input { width: 100%; padding: 12px; font: inherit; border-radius: 10px; border: 1px solid #b89c5f; }
   .toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30; max-width: calc(100% - 80px); background: #7a1f3d; color: #fff; padding: 10px 16px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.25); text-align: center; }
+  .drawn-event { background: #fff8e6; border-radius: 12px; padding: 12px; margin: 8px 0 16px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .drawn-event img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 10px; }
+  .drawn-event b { color: #7a1f3d; }
+  .drawn-event p { margin: 8px 0 0; }
 </style>
 </head>
 <body>
@@ -64,6 +71,7 @@
   </section>
 
   <section id="game" class="hidden">
+    <div id="drawnEvent" class="drawn-event hidden"></div>
     <h2>Cartes encore en jeu</h2>
     <div class="total" id="gameTotal"></div>
     <div id="gameList"></div>
@@ -126,27 +134,30 @@ const EXT_V2 = [
   { v: 0, name: 'Trésorier', qty: 1, image: 'Tresorier.png', rule: "Lors du dénouement final, si vous avez le plus grand nombre d'occurrences d'une même valeur parmi vos cartes jouées, gagnez 1 pion Faveur." }
 ];
 const EVENTS = [
-  { v: 0, name: 'Décret Royal', image: 'DecretRoyal.jpg', rule: "Round appliquant les règles classiques." },
-  { v: 1, name: 'Carnaval des Masques', image: 'CarnavalDesMasques.jpg', rule: "À la fin du round, le joueur possédant la carte de plus faible valeur remporte le jeton, au lieu du joueur possédant la carte de plus forte valeur." },
-  { v: 2, name: 'Le Grand Tournoi', image: 'GrandTournoi.jpg', rule: "À la fin du round, chaque joueur encore en jeu additionne les valeurs de ses trois dernières cartes jouées. Le joueur ayant le total le plus élevé remporte le jeton." },
-  { v: 3, name: 'La Chasse aux Nobles', image: 'ChasseAuxNobles.jpg', rule: "À la fin du round, le joueur possédant la carte de plus forte valeur est éliminé de la course à la victoire. Le joueur ayant la deuxième plus forte valeur remporte le jeton." },
-  { v: 4, name: 'Le Marché Noir', image: 'MarcheNoir.jpg', rule: "Au début du round, après avoir reçu sa première carte, chaque joueur peut choisir de la défausser pour en piocher une nouvelle. Cette possibilité n'est utilisable qu'une seule fois par joueur." },
-  { v: 5, name: 'Mariage Royal', image: 'MariageRoyal.jpg', rule: "Au début du round, deux joueurs sont désignés aléatoirement comme mariés. Si l'un des deux remporte le round, son partenaire remporte également le jeton. Si l'un des deux est éliminé, l'autre subit le même sort." },
-  { v: 6, name: 'Foire des Voyageurs', image: 'FoireDesVoyageurs.jpg', rule: "Chaque fois qu'un joueur est éliminé, celui-ci peut choisir un joueur pour le forcer à échanger sa carte avec un autre joueur." },
-  { v: 7, name: 'Faveur de la Princesse', image: 'FaveurDeLaPrincesse.jpg', rule: "Le vainqueur du round remporte 2 jetons au lieu d'un seul." },
-  { v: 8, name: 'La Guerre de Succession', image: 'GuerreDeSuccession.jpg', rule: "À la fin du round, le joueur ayant éliminé le plus d'adversaires remporte le jeton, quelle que soit la valeur de sa carte en main ou même s'il a été éliminé. Le décompte habituel des cartes ne s'applique pas." },
-  { v: 9, name: 'La Protection Royale', image: 'ProtectionRoyale.jpg', rule: "À la fin du premier tour, le joueur ayant posé la carte de plus forte valeur bénéficie d'une immunité contre tous les effets des cartes adverses jusqu'à la fin du tour suivant." },
-  { v: 10, name: 'Le Pacte des Ombres', image: 'PacteDesOmbres.jpg', rule: "Au début du round, chaque joueur choisit secrètement un autre joueur. Si deux joueurs se choisissent mutuellement, ils sont protégés contre les effets de ciblage l'un de l'autre pendant ce round." },
-  { v: 11, name: 'La Fortune du Destin', image: 'FortuneDuDestin.jpg', rule: "Au début du round, une valeur de carte est tirée au hasard. Le joueur qui possède cette valeur à la fin du round remporte le jeton, indépendamment des autres cartes. Le décompte habituel des cartes ne s'applique pas." },
-  { v: 12, name: 'Disgrâce Royale', image: 'DisgraceRoyale.png', rule: "À la fin du round, le vainqueur peut choisir de renoncer à son jeton de faveur pour défausser tous les jetons de faveur d'un autre joueur." }
+  { v: 0, name: 'Décret Royal', image: 'DecretRoyal.jpg', desc: "", rule: "Round appliquant les règles classiques." },
+  { v: 1, name: 'Carnaval des Masques', image: 'CarnavalDesMasques.jpg', desc: "Au carnaval, les apparences sont trompeuses. Les plus modestes peuvent parfois devenir les grands vainqueurs.", rule: "À la fin du round, le joueur possédant la carte de plus faible valeur remporte le jeton, au lieu du joueur possédant la carte de plus forte valeur." },
+  { v: 2, name: 'Le Grand Tournoi', image: 'GrandTournoi.jpg', desc: "Les prétendants rivalisent pour démontrer leur prestige et leur valeur auprès de la cour.", rule: "À la fin du round, chaque joueur encore en jeu additionne les valeurs de ses trois dernières cartes jouées. Le joueur ayant le total le plus élevé remporte le jeton." },
+  { v: 3, name: 'La Chasse aux Nobles', image: 'ChasseAuxNobles.jpg', desc: "Le roi souhaite faire tomber les plus puissants de son royaume. Nul ne peut prétendre au trône sans prendre de risques.", rule: "À la fin du round, le joueur possédant la carte de plus forte valeur est éliminé de la course à la victoire. Le joueur ayant la deuxième plus forte valeur remporte le jeton." },
+  { v: 4, name: 'Le Marché Noir', image: 'MarcheNoir.jpg', desc: "Dans les ruelles sombres, chacun peut se débarrasser d'un mauvais tirage et tenter sa chance auprès de mystérieux marchands.", rule: "Au début du round, après avoir reçu sa première carte, chaque joueur peut choisir de la défausser pour en piocher une nouvelle. Cette possibilité n'est utilisable qu'une seule fois par joueur." },
+  { v: 5, name: 'Mariage Royal', image: 'MariageRoyal.jpg', desc: "Deux nobles sont unis par un mariage arrangé. Désormais, leurs destins sont liés : la fortune de l'un devient celle de l'autre.", rule: "Au début du round, deux joueurs sont désignés aléatoirement comme mariés. Si l'un des deux remporte le round, son partenaire remporte également le jeton. Si l'un des deux est éliminé, l'autre subit le même sort." },
+  { v: 6, name: 'Foire des Voyageurs', image: 'FoireDesVoyageurs.jpg', desc: "De passage dans le royaume, les voyageurs installent leurs étals et proposent des échanges que nul ne saurait refuser.", rule: "Chaque fois qu'un joueur est éliminé, celui-ci peut choisir un joueur pour le forcer à échanger sa carte avec un autre joueur." },
+  { v: 7, name: 'Faveur de la Princesse', image: 'FaveurDeLaPrincesse.jpg', desc: "Deux missives ont été confiées à la cour. Celui qui saura gagner les faveurs de la princesse recevra une récompense exceptionnelle.", rule: "Le vainqueur du round remporte 2 jetons au lieu d'un seul." },
+  { v: 8, name: 'La Guerre de Succession', image: 'GuerreDeSuccession.jpg', desc: "Le royaume sombre dans le chaos. Pour accéder au trône, il ne suffit plus d'être puissant : il faut éliminer ses rivaux.", rule: "À la fin du round, le joueur ayant éliminé le plus d'adversaires remporte le jeton, quelle que soit la valeur de sa carte en main ou même s'il a été éliminé. Le décompte habituel des cartes ne s'applique pas." },
+  { v: 9, name: 'La Protection Royale', image: 'ProtectionRoyale.jpg', desc: "Le roi accorde sa protection au noble qui se distingue par sa puissance. Pour un temps, nul ne pourra l'atteindre.", rule: "À la fin du premier tour, le joueur ayant posé la carte de plus forte valeur bénéficie d'une immunité contre tous les effets des cartes adverses jusqu'à la fin du tour suivant." },
+  { v: 10, name: 'Le Pacte des Ombres', image: 'PacteDesOmbres.jpg', desc: "Dans l'ombre, certains nobles préfèrent s'entendre plutôt que s'affronter.", rule: "Au début du round, chaque joueur choisit secrètement un autre joueur. Si deux joueurs se choisissent mutuellement, ils sont protégés contre les effets de ciblage l'un de l'autre pendant ce round." },
+  { v: 11, name: 'La Fortune du Destin', image: 'FortuneDuDestin.jpg', desc: "La fortune sourit parfois aux audacieux, mais le destin reste imprévisible.", rule: "Au début du round, une valeur de carte est tirée au hasard. Le joueur qui possède cette valeur à la fin du round remporte le jeton, indépendamment des autres cartes. Le décompte habituel des cartes ne s'applique pas." },
+  { v: 12, name: 'Disgrâce Royale', image: 'DisgraceRoyale.png', desc: "À la cour, les faveurs peuvent être aussi éphémères que cruelles. Un prétendant victorieux peut préférer voir son rival perdre ses privilèges plutôt que d'accroître les siens.", rule: "À la fin du round, le vainqueur peut choisir de renoncer à son jeton de faveur pour défausser tous les jetons de faveur d'un autre joueur." }
 ];
 // Pour mettre une vraie image : ajouter image: 'garde.jpg' dans le rôle.
-const ALL = ROLES.concat(EXT_V2);
+const ALL = ROLES.concat(EXT_V2).concat(EVENTS);
+const EVENT_START = ROLES.length + EXT_V2.length;
 
 let counts = ALL.map(() => 0);   // composition de départ
 let left = ALL.map(() => 0);     // cartes encore en jeu
 let backTo = 'home';
 let current = 'home';
+let eventsOpen = false;
+let drawnEvent = null;
 
 function padCounts(arr) {
   const out = Array.isArray(arr) ? arr.slice(0, ALL.length) : [];
@@ -178,15 +189,54 @@ function imgHtml(r) {
 
 function newGame() {
   counts = ALL.map(() => 0);
+  eventsOpen = false;
+  drawnEvent = null;
   const list = document.getElementById('setupList');
   delete list.dataset.ready;
   show('setup');
 }
 
 function setupRow(r, i) {
+  const qty = r.qty ? ' (' + r.qty + ')' : '';
   return '<div class="role" data-setup="' + i + '">' + imgHtml(r) +
-    '<div class="info"><b>' + r.v + ' · ' + r.name + ' (' + r.qty + ')</b></div>' +
+    '<div class="info"><b>' + r.v + ' · ' + r.name + qty + '</b></div>' +
     '<div class="ctrl"><button onclick="change(' + i + ',-1)">−</button><span data-count="' + i + '">' + counts[i] + '</span><button onclick="change(' + i + ',1)">+</button></div></div>';
+}
+
+function eventSetupRow(r, i) {
+  return '<div class="role" data-setup="' + i + '">' + imgHtml(r) +
+    '<div class="info"><b>' + r.v + ' · ' + r.name + '</b></div>' +
+    '<input type="checkbox" data-event="' + i + '"' + (counts[i] > 0 ? ' checked' : '') + ' onchange="toggleEvent(' + i + ', this.checked)" aria-label="Activer ' + r.name + '"></div>';
+}
+
+function clearEvents() {
+  for (let i = EVENT_START; i < ALL.length; i++) counts[i] = 0;
+}
+
+function syncEventsPanel() {
+  const body = document.getElementById('eventsSetup');
+  const master = document.getElementById('eventsEnabled');
+  if (master) master.checked = eventsOpen;
+  if (body) {
+    body.classList.toggle('hidden', !eventsOpen);
+    EVENTS.forEach((_, n) => {
+      const box = body.querySelector('[data-event="' + (EVENT_START + n) + '"]');
+      if (box) box.checked = eventsOpen && counts[EVENT_START + n] > 0;
+    });
+  }
+}
+
+function toggleEventsEnabled(on) {
+  eventsOpen = on;
+  if (!on) clearEvents();
+  syncEventsPanel();
+  renderSetup();
+}
+
+function toggleEvent(i, on) {
+  if (!eventsOpen) { counts[i] = 0; syncEventsPanel(); return; }
+  counts[i] = on ? 1 : 0;
+  renderSetup();
 }
 
 function v2SetupOrder() {
@@ -200,32 +250,65 @@ function renderSetup() {
       '<h3 class="rules-section">Jeu de base</h3>' +
       ROLES.map((r, i) => setupRow(r, i)).join('') +
       '<h3 class="rules-section">Extension V2</h3>' +
-      v2SetupOrder().map(({ r, i }) => setupRow(r, ROLES.length + i)).join('');
+      v2SetupOrder().map(({ r, i }) => setupRow(r, ROLES.length + i)).join('') +
+      '<div class="events-head"><input type="checkbox" id="eventsEnabled" onchange="toggleEventsEnabled(this.checked)"><h3>Événements</h3></div>' +
+      '<div id="eventsSetup" class="hidden">' +
+      EVENTS.map((r, i) => eventSetupRow(r, EVENT_START + i)).join('') +
+      '</div>';
     list.dataset.ready = '1';
+    eventsOpen = false;
+    clearEvents();
   } else {
     ALL.forEach((_, i) => {
       const span = list.querySelector('[data-count="' + i + '"]');
       if (span) span.textContent = counts[i];
     });
   }
-  const t = counts.reduce((a, b) => a + b, 0);
+  syncEventsPanel();
+  const t = counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
   document.getElementById('setupTotal').textContent = t + ' cartes dans le paquet';
 }
 
 function change(i, d) { counts[i] = Math.max(0, counts[i] + d); renderSetup(); }
 
+function drawEvent() {
+  const picked = [];
+  if (eventsOpen) {
+    EVENTS.forEach((_, n) => { if (counts[EVENT_START + n] > 0) picked.push(n); });
+  }
+  drawnEvent = picked.length ? picked[Math.floor(Math.random() * picked.length)] : null;
+}
+
+function renderDrawnEvent() {
+  const box = document.getElementById('drawnEvent');
+  if (drawnEvent == null || !EVENTS[drawnEvent]) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  const r = EVENTS[drawnEvent];
+  box.classList.remove('hidden');
+  box.innerHTML = '<img src="' + r.image + '" alt="' + r.name + '">' +
+    '<b>' + r.v + ' · ' + r.name + '</b>' +
+    (r.desc ? '<p>' + r.desc + '</p>' : '') +
+    '<p><b>Effet :</b> ' + r.rule + '</p>';
+}
+
 function startGame() {
-  if (counts.reduce((a, b) => a + b, 0) === 0) { alert('Ajoute au moins une carte.'); return; }
+  if (!eventsOpen) clearEvents();
+  if (counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0) === 0) { alert('Ajoute au moins une carte.'); return; }
   left = counts.slice();
+  drawEvent();
   save();
   show('game');
 }
 
 function renderGame() {
+  renderDrawnEvent();
   const list = document.getElementById('gameList');
   const key = counts.join(',');
   if (list.dataset.key !== key) {
-    list.innerHTML = ALL.map((r, i) => counts[i] === 0 ? '' :
+    list.innerHTML = ALL.map((r, i) => i >= EVENT_START || counts[i] === 0 ? '' :
       '<div class="role' + (left[i] === 0 ? ' empty' : '') + '" data-role="' + i + '">' + imgHtml(r) +
       '<div class="info"><b>' + r.v + ' · ' + r.name + '</b><br><small data-left="' + i + '">' + left[i] + ' sur ' + counts[i] + '</small></div>' +
       '<div class="ctrl"><button onclick="play(' + i + ',-1)">−</button><span data-left-count="' + i + '">' + left[i] + '</span><button onclick="play(' + i + ',1)">+</button></div></div>'
@@ -233,7 +316,7 @@ function renderGame() {
     list.dataset.key = key;
   } else {
     ALL.forEach((_, i) => {
-      if (counts[i] === 0) return;
+      if (i >= EVENT_START || counts[i] === 0) return;
       const row = list.querySelector('[data-role="' + i + '"]');
       const small = list.querySelector('[data-left="' + i + '"]');
       const span = list.querySelector('[data-left-count="' + i + '"]');
@@ -242,7 +325,7 @@ function renderGame() {
       if (span) span.textContent = left[i];
     });
   }
-  const t = left.reduce((a, b) => a + b, 0);
+  const t = left.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
   document.getElementById('gameTotal').textContent = t + ' cartes encore en jeu';
 }
 
@@ -265,7 +348,7 @@ function showRules(from) {
   show('rulesPage');
 }
 
-function save() { localStorage.setItem('loveletter', JSON.stringify({ counts, left })); }
+function save() { localStorage.setItem('loveletter', JSON.stringify({ counts, left, drawnEvent })); }
 
 let toastTimer = null;
 
@@ -287,7 +370,7 @@ function copyLink() {
 function joinGame() { alert('Le partage en direct arrivera à l\'étape suivante.'); }
 
 const saved = localStorage.getItem('loveletter');
-if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); }
+if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; }
 </script>
 </body>
 </html>
