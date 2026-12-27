@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-i18n-title="titleApp">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="styles.css?v=patch-menu">
+<link rel="stylesheet" href="styles.css?v=swap-mobile-row">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -22,45 +22,45 @@
 <body class="home-screen">
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <div id="eventTip" class="event-tip hidden" role="tooltip"></div>
-<div id="pullHint" class="pull-hint hidden">Glissez pour actualiser</div>
+<div id="pullHint" class="pull-hint hidden" data-i18n="pull">Glissez pour actualiser</div>
 <div id="sharePopup" class="share hidden" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
   <div class="share-box">
-    <p id="shareTitle">Lien de la partie</p>
+    <p id="shareTitle" data-i18n="shareTitle">Lien de la partie</p>
     <input id="shareLink" readonly>
     <div class="share-actions">
-      <button class="primary" type="button" onclick="copyShareLink()">Copier</button>
-      <button type="button" onclick="closeShare()">Fermer</button>
+      <button class="primary" type="button" onclick="copyShareLink()" data-i18n="copy">Copier</button>
+      <button type="button" onclick="closeShare()" data-i18n="close">Fermer</button>
     </div>
   </div>
 </div>
 <div id="winnerPopup" class="share hidden" role="dialog" aria-modal="true" aria-labelledby="winnerTitle">
   <div class="share-box">
-    <p id="winnerTitle">Choisir le vainqueur</p>
+    <p id="winnerTitle" data-i18n="winnerTitle">Choisir le vainqueur</p>
     <div id="winnerList" class="winner-list">
       <select id="winnerSelect" onchange="onWinnerSelect()"></select>
       <div id="winnerNewBox" class="winner-new hidden">
-        <input id="winnerNewName" type="text" inputmode="text" autocomplete="name" enterkeyhint="done" placeholder="Nouveau nom">
-        <button type="button" onclick="addWinnerName()">Ajouter</button>
+        <input id="winnerNewName" type="text" inputmode="text" autocomplete="name" enterkeyhint="done" placeholder="Nouveau nom" data-i18n-placeholder="newName">
+        <button type="button" onclick="addWinnerName()" data-i18n="add">Ajouter</button>
       </div>
     </div>
     <div class="share-actions">
-      <button class="primary" type="button" onclick="confirmWinner()">Confirmer</button>
-      <button type="button" onclick="closeWinner()">Annuler</button>
+      <button class="primary" type="button" onclick="confirmWinner()" data-i18n="confirm">Confirmer</button>
+      <button type="button" onclick="closeWinner()" data-i18n="cancel">Annuler</button>
     </div>
   </div>
 </div>
-<button id="backBtn" class="back-arrow hidden" onclick="goBack()" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button id="backBtn" class="back-arrow hidden" onclick="goBack()" aria-label="Retour" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
   <h1>Love Letter</h1>
-  <p class="home-extension">Faveurs &amp; Trahisons</p>
+  <p class="home-extension" data-i18n="subtitle">Faveurs &amp; Trahisons</p>
 
   <section id="home">
-    <button class="big" onclick="newGame()">Nouvelle partie</button>
-    <button class="big ghost" onclick="show('join')">Rejoindre une partie</button>
+    <button class="big" onclick="newGame()" data-i18n="newGame">Nouvelle partie</button>
+    <button class="big ghost" onclick="show('join')" data-i18n="joinGame">Rejoindre une partie</button>
     <div class="home-pair">
-      <button class="big ghost home-rules" onclick="showRules('home')" aria-label="Règles"><img class="btn-home-icon home-rules-icon" src="assets/Rules.png" alt=""><span class="home-rules-label">Règles</span></button>
-      <a class="big ghost" href="classement.html" aria-label="Classement"><img class="btn-home-icon" src="assets/Classement.png" alt=""><span class="home-icon-label">Classement</span></a>
-      <a class="big ghost" href="patch-menu.html" aria-label="Notes de patch"><img class="btn-home-icon" src="assets/Note de patch.png" alt=""><span class="home-icon-label">Notes de patch</span></a>
+      <button class="big ghost home-rules" onclick="showRules('home')" aria-label="Règles" data-i18n-aria="rules"><img class="btn-home-icon home-rules-icon home-rules-icon-web" src="assets/Rules.png" alt=""><img class="btn-home-icon home-rules-icon home-rules-icon-phone" src="assets/Note de patch.png" alt=""><span class="home-rules-label" data-i18n="rules">Règles</span></button>
+      <a class="big ghost" href="classement.html" aria-label="Classement" data-i18n-aria="ranking"><img class="btn-home-icon" src="assets/Classement.png" alt=""><span class="home-icon-label" data-i18n="ranking">Classement</span></a>
+      <a class="big ghost" href="patch-menu.html" aria-label="Notes de patch" data-i18n-aria="patchNotes"><img class="btn-home-icon" src="assets/Parameters.png" alt=""><span class="home-icon-label" data-i18n="patchNotes">Notes de patch</span></a>
     </div>
     <div class="home-footer">
       <span>version 1.0</span>
@@ -69,49 +69,50 @@
   </section>
 
   <section id="setup" class="hidden">
-    <h2>Composition du paquet</h2>
+    <h2 data-i18n="setupTitle">Composition du paquet</h2>
     <div id="setupList"></div>
     <div class="total" id="setupTotal"></div>
-    <button class="big" onclick="startGame()">Commencer la partie</button>
-    <button class="big ghost" onclick="copyLink()">Copier le lien</button>
-    <button class="big ghost" onclick="show('home')">Retour</button>
+    <button class="big" onclick="startGame()" data-i18n="startGame">Commencer la partie</button>
+    <button class="big ghost" onclick="copyLink()" data-i18n="copyLink">Copier le lien</button>
+    <button class="big ghost" onclick="show('home')" data-i18n="back">Retour</button>
   </section>
 
   <section id="game" class="hidden">
     <div id="drawnEvent" class="drawn-event hidden"></div>
-    <h2>Cartes encore en jeu</h2>
+    <h2 data-i18n="cardsInPlay">Cartes encore en jeu</h2>
     <div class="total" id="gameTotal"></div>
     <div id="gameList"></div>
     <p id="winnerAnnounce" class="winner-announce hidden" role="status"></p>
-    <button class="big winner-btn" type="button" onclick="openWinner()">Annoncer un vainqueur</button>
+    <button class="big winner-btn" type="button" onclick="openWinner()" data-i18n="announceWinner">Annoncer un vainqueur</button>
     <div class="bar">
-      <button onclick="copyLink()">Copier le lien</button>
-      <button onclick="showRules('game')">Règles</button>
-      <button class="home-return" onclick="show('home')">Retour à l'accueil</button>
+      <button onclick="copyLink()" data-i18n="copyLink">Copier le lien</button>
+      <button onclick="showRules('game')" data-i18n="rules">Règles</button>
+      <button class="home-return" onclick="show('home')" data-i18n="backHome">Retour à l'accueil</button>
     </div>
   </section>
 
   <section id="join" class="hidden">
-    <h2>Rejoindre une partie</h2>
-    <p>Colle ici le lien reçu.</p>
-    <input id="joinInput" placeholder="Lien de la partie">
-    <button class="big" onclick="joinGame()">Rejoindre</button>
-    <button class="big ghost" onclick="show('home')">Retour</button>
+    <h2 data-i18n="joinTitle">Rejoindre une partie</h2>
+    <p data-i18n="joinHelp">Colle ici le lien reçu.</p>
+    <input id="joinInput" placeholder="Lien de la partie" data-i18n-placeholder="joinPlaceholder">
+    <button class="big" onclick="joinGame()" data-i18n="join">Rejoindre</button>
+    <button class="big ghost" onclick="show('home')" data-i18n="back">Retour</button>
   </section>
 
   <section id="rulesPage" class="hidden">
-    <h2>Règles des personnages</h2>
+    <h2 data-i18n="rulesCharacters">Règles des personnages</h2>
     <div id="rulesList"></div>
-    <button class="big ghost" onclick="show(backTo)">Retour</button>
+    <button class="big ghost" onclick="show(backTo)" data-i18n="back">Retour</button>
   </section>
 
   <section id="gameRulesPage" class="hidden">
-    <h2>Règles de la partie</h2>
-    <label class="rules-all"><input type="checkbox" id="showAllCharacters" onchange="renderGameRulesPage()"> Afficher tous les personnages</label>
+    <h2 data-i18n="rulesGame">Règles de la partie</h2>
+    <label class="rules-all"><input type="checkbox" id="showAllCharacters" onchange="renderGameRulesPage()"> <span data-i18n="showAll">Afficher tous les personnages</span></label>
     <div id="gameRulesList"></div>
-    <button class="big ghost" onclick="show(backTo)">Retour</button>
+    <button class="big ghost" onclick="show(backTo)" data-i18n="back">Retour</button>
   </section>
 </main>
-<script src="game.js?v=role-tip"></script>
+<script src="i18n.js?v=lang"></script>
+<script src="game.js?v=lang"></script>
 </body>
 </html>

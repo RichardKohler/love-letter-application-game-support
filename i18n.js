@@ -1,0 +1,252 @@
+const LANG_KEY = 'loveletter-lang';
+
+const UI = {
+  fr: {
+    titleApp: 'Compteur Love Letter',
+    titleRanking: 'Classement',
+    titlePatch: 'Notes de patch',
+    titleSettings: 'Paramètres',
+    subtitle: 'Faveurs & Trahisons',
+    newGame: 'Nouvelle partie',
+    joinGame: 'Rejoindre une partie',
+    rules: 'Règles',
+    ranking: 'Classement',
+    patchNotes: 'Notes de patch',
+    settings: 'Paramètres',
+    back: 'Retour',
+    backHome: "Retour à l'accueil",
+    setupTitle: 'Composition du paquet',
+    startGame: 'Commencer la partie',
+    copyLink: 'Copier le lien',
+    cardsInPlay: 'Cartes encore en jeu',
+    announceWinner: 'Annoncer un vainqueur',
+    joinTitle: 'Rejoindre une partie',
+    joinHelp: 'Colle ici le lien reçu.',
+    joinPlaceholder: 'Lien de la partie',
+    join: 'Rejoindre',
+    rulesCharacters: 'Règles des personnages',
+    rulesGame: 'Règles de la partie',
+    showAll: 'Afficher tous les personnages',
+    baseGame: 'Jeu de base',
+    expansion: 'Extension Faveur et Trahison',
+    events: 'Événements',
+    effect: 'Effet :',
+    enable: 'Activer',
+    cardsInDeck: 'cartes dans le paquet',
+    cardsStill: 'cartes encore en jeu',
+    of: 'sur',
+    needCard: 'Ajoute au moins une carte.',
+    shareTitle: 'Lien de la partie',
+    copy: 'Copier',
+    close: 'Fermer',
+    winnerTitle: 'Choisir le vainqueur',
+    newName: 'Nouveau nom',
+    add: 'Ajouter',
+    confirm: 'Confirmer',
+    cancel: 'Annuler',
+    addName: 'Ajouter un nouveau nom',
+    winner: 'Vainqueur :',
+    needName: 'Saisis un nom.',
+    addNameFail: "Impossible d'ajouter ce nom.",
+    choosePlayer: 'Choisis un joueur.',
+    scoreFail: 'Score non enregistré.',
+    linkCopied: 'Lien copié.',
+    badLink: 'Lien de partie invalide.',
+    writeFail: 'Écriture Firestore impossible. Le lien reste utilisable.',
+    syncFail: 'Synchronisation Firestore indisponible. Le lien reste utilisable.',
+    pull: 'Glissez pour actualiser',
+    release: 'Relâchez pour actualiser',
+    loading: 'Chargement…',
+    refreshing: 'Actualisation…',
+    rank: 'Rang',
+    player: 'Joueur',
+    score: 'Score',
+    language: 'Langue',
+    french: 'Français',
+    english: 'Anglais',
+    version: 'Version 1.0',
+    patchDate: '27 décembre 2026',
+    note1: 'Rejoindre une partie grâce à un lien partagé.',
+    note2: 'Connexion simplifiée, sans créer de compte.',
+    note3: 'Appui long sur un événement pour voir sa description et son effet.',
+    note4: 'Page de classement avec les scores, une couronne pour le premier, et une mise à jour en direct.',
+    note5: 'Annonce du vainqueur, avec mise à jour automatique de son score.',
+    note6: 'Ajout de nouveaux joueurs au classement.',
+    note7: "Ajout de l'extension Faveur et Trahison.",
+    note8: "Ajout de l'extension Événements.",
+    note9: 'Cartes mises à jour en direct pendant la partie.',
+    note10: 'Accès aux notes de patch.'
+  },
+  en: {
+    titleApp: 'Love Letter Counter',
+    titleRanking: 'Ranking',
+    titlePatch: 'Patch notes',
+    titleSettings: 'Settings',
+    subtitle: 'Favors & Betrayals',
+    newGame: 'New game',
+    joinGame: 'Join a game',
+    rules: 'Rules',
+    ranking: 'Ranking',
+    patchNotes: 'Patch notes',
+    settings: 'Settings',
+    back: 'Back',
+    backHome: 'Back to home',
+    setupTitle: 'Deck composition',
+    startGame: 'Start the game',
+    copyLink: 'Copy the link',
+    cardsInPlay: 'Cards still in play',
+    announceWinner: 'Announce a winner',
+    joinTitle: 'Join a game',
+    joinHelp: 'Paste the link you received.',
+    joinPlaceholder: 'Game link',
+    join: 'Join',
+    rulesCharacters: 'Character rules',
+    rulesGame: 'Game rules',
+    showAll: 'Show all characters',
+    baseGame: 'Base game',
+    expansion: 'Favors & Betrayals expansion',
+    events: 'Events',
+    effect: 'Effect:',
+    enable: 'Enable',
+    cardsInDeck: 'cards in the deck',
+    cardsStill: 'cards still in play',
+    of: 'of',
+    needCard: 'Add at least one card.',
+    shareTitle: 'Game link',
+    copy: 'Copy',
+    close: 'Close',
+    winnerTitle: 'Choose the winner',
+    newName: 'New name',
+    add: 'Add',
+    confirm: 'Confirm',
+    cancel: 'Cancel',
+    addName: 'Add a new name',
+    winner: 'Winner:',
+    needName: 'Enter a name.',
+    addNameFail: 'Could not add this name.',
+    choosePlayer: 'Choose a player.',
+    scoreFail: 'Score not saved.',
+    linkCopied: 'Link copied.',
+    badLink: 'Invalid game link.',
+    writeFail: 'Could not write to Firestore. The link still works.',
+    syncFail: 'Firestore sync unavailable. The link still works.',
+    pull: 'Pull to refresh',
+    release: 'Release to refresh',
+    loading: 'Loading…',
+    refreshing: 'Refreshing…',
+    rank: 'Rank',
+    player: 'Player',
+    score: 'Score',
+    language: 'Language',
+    french: 'French',
+    english: 'English',
+    version: 'Version 1.0',
+    patchDate: 'December 27, 2026',
+    note1: 'Join a game with a shared link.',
+    note2: 'Simple sign-in, without creating an account.',
+    note3: 'Long-press an event to see its description and effect.',
+    note4: 'Ranking page with scores, a crown for first place, and live updates.',
+    note5: 'Winner announcement, with an automatic score update.',
+    note6: 'New players can be added to the ranking.',
+    note7: 'Favors & Betrayals expansion added.',
+    note8: 'Events expansion added.',
+    note9: 'Cards update live during the game.',
+    note10: 'Access to the patch notes.'
+  }
+};
+
+const CARD_EN = {
+  Espionne: { name: 'Spy', rule: 'No active effect. If you are the only player still in the round who played or discarded a Spy, you gain 1 Favor token.' },
+  Garde: { name: 'Guard', rule: 'Choose another player and name a character other than the Guard. If they have that card in hand, they leave the round.' },
+  Prêtre: { name: 'Priest', rule: 'Choose another player and look at their hand.' },
+  Baron: { name: 'Baron', rule: 'Choose another player and secretly compare hands. The player with the lower value leaves the round. In case of a tie, nobody leaves.' },
+  Servante: { name: 'Handmaid', rule: 'Until your next turn, other players cannot target you.' },
+  Prince: { name: 'Prince', rule: 'Choose any player, including yourself. They discard their hand without resolving its effect and draw a new one. If the deck is empty, they take the set-aside card.' },
+  Chancelier: { name: 'Chancellor', rule: 'Draw 2 cards, keep one, and put the other 2 under the deck in the order of your choice.' },
+  Roi: { name: 'King', rule: 'Choose another player and trade hands.' },
+  Comtesse: { name: 'Countess', rule: 'No effect when played. If the other card in your hand is the King or a Prince, you must play the Countess.' },
+  Princesse: { name: 'Princess', rule: 'If you play or discard her, you leave the round.' },
+  Impératrice: { name: 'Empress', rule: 'Target 2 players. Their next played card must have a different value from those already in front of them, otherwise they are eliminated.' },
+  Cardinal: { name: 'Cardinal', rule: 'If this card is in your discard pile, add +1 to the value of your hand card at the final scoring.' },
+  Intendante: { name: 'Steward', rule: 'Secretly look at one card of a player. Repeat the action for each Favor token you have.' },
+  Régent: { name: 'Regent', rule: 'Each player must play a card higher than the previous player. If they cannot, they are eliminated and the effect stops. During this effect, the Regent is worth 0.' },
+  Inquisiteur: { name: 'Inquisitor', rule: 'Choose a player. On their next turn, they must play their highest-value card.' },
+  Courtisane: { name: 'Courtesan', rule: 'As long as no card higher than 4 is played or discarded, you are immune to the effects of other players\' cards.' },
+  Chevalier: { name: 'Knight', rule: 'Until your next turn, any player who targets you must reveal their card to you.' },
+  Duc: { name: 'Duke', rule: 'For each eliminated player, the value of the card increases by 1.' },
+  Mousquetaire: { name: 'Musketeer', rule: 'Replay the power of a card already played by a player who played a Musketeer.' },
+  Baronne: { name: 'Baroness', rule: 'If a Baron targets you and you have this card in hand, you automatically win the duel.' },
+  Duelliste: { name: 'Duelist', rule: 'Choose a player. If one of your played cards has the same value as their hand card, they are eliminated. Otherwise, you are eliminated.' },
+  Oracle: { name: 'Oracle', rule: 'Look at the top card of the deck and decide whether to put it back under the deck.' },
+  Ménestrelle: { name: 'Minstrel', rule: 'Choose a player. They must reveal whether their card is a female or male character.' },
+  Conspirateur: { name: 'Conspirator', rule: 'Choose another player. If the next played card targets a player, it must target the one you designated.' },
+  Assassin: { name: 'Assassin', rule: 'If you have not played a Guard, eliminate players whose hand card equals the number of cards you have played. Otherwise, play this card as a Guard.' },
+  Pénitent: { name: 'Penitent', rule: 'Plays as a Guard. Until your next turn, you are immune to card effects from players who have more Favor tokens than you.' },
+  Corsaire: { name: 'Corsair', rule: 'Plays as a Guard. In addition, choose one of the cards played by your target, place it in the deck, then shuffle the deck.' },
+  Capitaine: { name: 'Captain', rule: 'Plays as a Guard. If your first attempt fails, you may target another player and another role.' },
+  Bouffon: { name: 'Jester', rule: 'Choose a player. If that player wins the round and you are not eliminated, you also gain a Favor token.' },
+  Voleuse: { name: 'Thief', rule: 'If no Guard was played this turn, name a player and a role. If your choice is correct, take a Favor token from them. Remove yourself from the round.' },
+  Trésorier: { name: 'Treasurer', rule: 'At the final scoring, if you have the highest number of occurrences of the same value among your played cards, gain 1 Favor token.' },
+  'Décret Royal': { name: 'Royal Decree', desc: 'The sovereign imposes his authority.', rule: 'A round using the classic rules.' },
+  'Carnaval des Masques': { name: 'Carnival of Masks', desc: 'At the carnival, appearances are deceiving. The most modest can sometimes become the great winners.', rule: 'At the end of the round, the player with the lowest-value card wins the token, instead of the player with the highest-value card.' },
+  'Le Grand Tournoi': { name: 'The Grand Tournament', desc: 'The suitors compete to show their prestige and worth to the court.', rule: 'At the end of the round, each player still in play adds the values of their last three played cards. The player with the highest total wins the token.' },
+  'La Chasse aux Nobles': { name: 'The Hunt for Nobles', desc: 'The king wants to bring down the most powerful in his kingdom. No one can claim the throne without taking risks.', rule: 'At the end of the round, the player with the highest-value card is eliminated from the race for victory. The player with the second-highest value wins the token.' },
+  'Le Marché Noir': { name: 'The Black Market', desc: 'In the dark alleys, anyone can get rid of a bad draw and try their luck with mysterious merchants.', rule: 'At the start of the round, after receiving their first card, each player may discard it to draw a new one. This can be used only once per player.' },
+  'Mariage Royal': { name: 'Royal Wedding', desc: 'Two nobles are united by an arranged marriage. From now on, their fates are linked: the fortune of one becomes the fortune of the other.', rule: 'At the start of the round, two players are randomly designated as married. If one of them wins the round, their partner also wins the token. If one of them is eliminated, the other suffers the same fate.' },
+  'Foire des Voyageurs': { name: 'Travelers\' Fair', desc: 'Passing through the kingdom, travelers set up their stalls and offer trades no one could refuse.', rule: 'Each time a player is eliminated, they may choose a player and force them to trade their card with another player.' },
+  'Faveur de la Princesse': { name: 'Princess\'s Favor', desc: 'Two letters were entrusted to the court. Whoever can win the princess\'s favors will receive an exceptional reward.', rule: 'The winner of the round wins 2 tokens instead of one.' },
+  'La Guerre de Succession': { name: 'The War of Succession', desc: 'The kingdom sinks into chaos. To reach the throne, being powerful is no longer enough: rivals must be eliminated.', rule: 'At the end of the round, the player who eliminated the most opponents wins the token, regardless of the value of their hand card or even if they were eliminated. The usual card count does not apply.' },
+  'La Protection Royale': { name: 'Royal Protection', desc: 'The king grants his protection to the noble who stands out by their power. For a time, no one will be able to reach them.', rule: 'At the end of the first turn, the player who played the highest-value card is immune to all effects of opposing cards until the end of the next turn.' },
+  'Le Pacte des Ombres': { name: 'The Shadow Pact', desc: 'In the shadows, some nobles prefer to come to an agreement rather than fight.', rule: 'At the start of the round, each player secretly chooses another player. If two players choose each other, they are protected from each other\'s targeting effects during this round.' },
+  'La Fortune du Destin': { name: 'Fortune of Fate', desc: 'Fortune sometimes smiles on the bold, but fate remains unpredictable.', rule: 'At the start of the round, a card value is drawn at random. The player who holds that value at the end of the round wins the token, independently of the other cards. The usual card count does not apply.' },
+  'Disgrâce Royale': { name: 'Royal Disgrace', desc: 'At court, favors can be as fleeting as they are cruel. A victorious suitor may prefer to see a rival lose their privileges rather than increase their own.', rule: 'At the end of the round, the winner may choose to give up their favor token in order to discard all favor tokens of another player.' }
+};
+
+function getLang() {
+  const saved = localStorage.getItem(LANG_KEY);
+  return saved === 'en' ? 'en' : 'fr';
+}
+
+function t(key) {
+  const pack = UI[getLang()] || UI.fr;
+  return pack[key] || UI.fr[key] || key;
+}
+
+function locCard(card) {
+  if (!card || getLang() !== 'en') return card;
+  const en = CARD_EN[card.name];
+  return en ? Object.assign({}, card, en) : card;
+}
+
+function applyI18n() {
+  const lang = getLang();
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.getAttribute('data-i18n'));
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+    el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
+  });
+  const titleKey = document.documentElement.getAttribute('data-i18n-title');
+  if (titleKey) document.title = t(titleKey);
+  const select = document.getElementById('langSelect');
+  if (select) select.value = lang;
+}
+
+function setLanguage(lang) {
+  localStorage.setItem(LANG_KEY, lang === 'en' ? 'en' : 'fr');
+  applyI18n();
+  window.dispatchEvent(new Event('loveletter-lang'));
+}
+
+function bindLanguageSelect() {
+  applyI18n();
+  const select = document.getElementById('langSelect');
+  if (select) select.addEventListener('change', () => setLanguage(select.value));
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindLanguageSelect);
+else bindLanguageSelect();

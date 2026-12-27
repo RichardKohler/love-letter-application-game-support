@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-i18n-title="titlePatch">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,25 +8,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="styles.css?v=patch-menu">
+<link rel="stylesheet" href="styles.css?v=menu-subtitle">
 </head>
 <body>
-<button class="back-arrow" onclick="location.href='index.html'" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button class="back-arrow" onclick="location.href='index.html'" aria-label="Retour" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
   <h1>Love Letter</h1>
+  <p class="home-extension menu-subtitle" data-i18n="settings">Paramètres</p>
   <div class="menu-pair">
-    <button class="big ghost menu-btn" type="button" aria-label="Paramètres">
-      <svg class="btn-home-icon menu-settings-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z" fill="none" stroke="currentColor" stroke-width="1.8"/>
-        <path d="M10.2 3.6h3.6l.5 2.1 1.8.8 1.9-1.1 2.5 2.5-1.1 1.9.8 1.8 2.1.5v3.6l-2.1.5-.8 1.8 1.1 1.9-2.5 2.5-1.9-1.1-1.8.8-.5 2.1h-3.6l-.5-2.1-1.8-.8-1.9 1.1-2.5-2.5 1.1-1.9-.8-1.8-2.1-.5v-3.6l2.1-.5.8-1.8-1.1-1.9 2.5-2.5 1.9 1.1 1.8-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-      </svg>
-      <span class="home-icon-label">Paramètres</span>
-    </button>
-    <a class="big ghost menu-btn" href="patch-notes.html" aria-label="Notes de patch">
-      <img class="btn-home-icon" src="assets/Note de patch.png" alt="">
-      <span class="home-icon-label">Notes de patch</span>
+    <a class="big ghost menu-btn" href="parametres.html" aria-label="Paramètres" data-i18n-aria="settings">
+      <img class="btn-home-icon" src="assets/Parameters.png" alt="">
+      <span class="home-icon-label" data-i18n="settings">Paramètres</span>
+    </a>
+    <a class="big ghost menu-btn" href="patch-notes.html" aria-label="Notes de patch" data-i18n-aria="patchNotes">
+      <img class="btn-home-icon" src="assets/Rules.png" alt="">
+      <span class="home-icon-label" data-i18n="patchNotes">Notes de patch</span>
     </a>
   </div>
 </main>
+<script src="i18n.js?v=lang"></script>
 </body>
 </html>

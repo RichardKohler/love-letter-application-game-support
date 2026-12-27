@@ -135,16 +135,18 @@ function newGame() {
 }
 
 function setupRow(r, i) {
+  const card = locCard(r);
   const qty = r.qty ? ' (' + r.qty + ')' : '';
   return '<div class="role" data-setup="' + i + '">' + imgHtml(r) +
-    '<div class="info"><b>' + r.v + ' · ' + r.name + qty + '</b></div>' +
+    '<div class="info"><b>' + r.v + ' · ' + card.name + qty + '</b></div>' +
     '<div class="ctrl"><button onclick="change(' + i + ',-1)">−</button><span data-count="' + i + '">' + counts[i] + '</span><button onclick="change(' + i + ',1)">+</button></div></div>';
 }
 
 function eventSetupRow(r, i) {
+  const card = locCard(r);
   return '<div class="role" data-setup="' + i + '">' + imgHtml(r) +
-    '<div class="info"><b>' + r.v + ' · ' + r.name + '</b></div>' +
-    '<input type="checkbox" data-event="' + i + '"' + (counts[i] > 0 ? ' checked' : '') + ' onchange="toggleEvent(' + i + ', this.checked)" aria-label="Activer ' + r.name + '"></div>';
+    '<div class="info"><b>' + r.v + ' · ' + card.name + '</b></div>' +
+    '<input type="checkbox" data-event="' + i + '"' + (counts[i] > 0 ? ' checked' : '') + ' onchange="toggleEvent(' + i + ', this.checked)" aria-label="' + t('enable') + ' ' + card.name + '"></div>';
 }
 
 function clearEvents() {
@@ -178,24 +180,26 @@ function toggleEvent(i, on) {
 }
 
 function v2SetupOrder() {
-  return EXT_V2.map((r, i) => ({ r, i })).sort((a, b) => a.r.v - b.r.v || a.r.name.localeCompare(b.r.name, 'fr'));
+  return EXT_V2.map((r, i) => ({ r, i })).sort((a, b) => a.r.v - b.r.v || locCard(a.r).name.localeCompare(locCard(b.r).name, getLang()));
 }
 
-function renderSetup() {
+function renderSetup(preserve) {
   const list = document.getElementById('setupList');
   if (!list.dataset.ready) {
     list.innerHTML =
-      '<h3 class="rules-section">Jeu de base</h3>' +
+      '<h3 class="rules-section">' + t('baseGame') + '</h3>' +
       ROLES.map((r, i) => setupRow(r, i)).join('') +
-      '<h3 class="rules-section">Extension Faveur et Trahison</h3>' +
+      '<h3 class="rules-section">' + t('expansion') + '</h3>' +
       v2SetupOrder().map(({ r, i }) => setupRow(r, ROLES.length + i)).join('') +
-      '<div class="events-head"><input type="checkbox" id="eventsEnabled" onchange="toggleEventsEnabled(this.checked)"><h3>Événements</h3></div>' +
+      '<div class="events-head"><input type="checkbox" id="eventsEnabled" onchange="toggleEventsEnabled(this.checked)"><h3>' + t('events') + '</h3></div>' +
       '<div id="eventsSetup" class="hidden">' +
       EVENTS.map((r, i) => eventSetupRow(r, EVENT_START + i)).join('') +
       '</div>';
     list.dataset.ready = '1';
-    eventsOpen = false;
-    clearEvents();
+    if (!preserve) {
+      eventsOpen = false;
+      clearEvents();
+    }
   } else {
     ALL.forEach((_, i) => {
       const span = list.querySelector('[data-count="' + i + '"]');
@@ -203,8 +207,8 @@ function renderSetup() {
     });
   }
   syncEventsPanel();
-  const t = counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
-  document.getElementById('setupTotal').textContent = t + ' cartes dans le paquet';
+  const total = counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
+  document.getElementById('setupTotal').textContent = total + ' ' + t('cardsInDeck');
 }
 
 function change(i, d) { counts[i] = Math.max(0, counts[i] + d); renderSetup(); }
@@ -224,17 +228,17 @@ function renderDrawnEvent() {
     box.innerHTML = '';
     return;
   }
-  const r = EVENTS[drawnEvent];
+  const r = locCard(EVENTS[drawnEvent]);
   box.classList.remove('hidden');
   box.innerHTML = '<img src="' + r.image + '" alt="' + r.name + '">' +
     '<b>' + r.v + ' · ' + r.name + '</b>' +
     (r.desc ? '<p>' + r.desc + '</p>' : '') +
-    '<p><b>Effet :</b> ' + r.rule + '</p>';
+    '<p><b>' + t('effect') + '</b> ' + r.rule + '</p>';
 }
 
 function startGame() {
   if (!eventsOpen) clearEvents();
-  if (counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0) === 0) { alert('Ajoute au moins une carte.'); return false; }
+  if (counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0) === 0) { alert(t('needCard')); return false; }
   left = counts.slice();
   drawEvent();
   gameId = newGameId();
@@ -259,7 +263,7 @@ function renderGame() {
   if (list.dataset.key !== key) {
     list.innerHTML = ALL.map((r, i) => i >= EVENT_START || counts[i] === 0 ? '' :
       '<div class="role' + (left[i] === 0 ? ' empty' : '') + '" data-role="' + i + '">' + imgHtml(r) +
-      '<div class="info"><b>' + r.v + ' · ' + r.name + '</b><br><small data-left="' + i + '">' + left[i] + ' sur ' + counts[i] + '</small></div>' +
+      '<div class="info"><b>' + r.v + ' · ' + locCard(r).name + '</b><br><small data-left="' + i + '">' + left[i] + ' ' + t('of') + ' ' + counts[i] + '</small></div>' +
       '<div class="ctrl"><button onclick="play(' + i + ',-1)">−</button><span data-left-count="' + i + '">' + left[i] + '</span><button onclick="play(' + i + ',1)">+</button></div></div>'
     ).join('');
     list.dataset.key = key;
@@ -270,19 +274,20 @@ function renderGame() {
       const small = list.querySelector('[data-left="' + i + '"]');
       const span = list.querySelector('[data-left-count="' + i + '"]');
       if (row) row.classList.toggle('empty', left[i] === 0);
-      if (small) small.textContent = left[i] + ' sur ' + counts[i];
+      if (small) small.textContent = left[i] + ' ' + t('of') + ' ' + counts[i];
       if (span) span.textContent = left[i];
     });
   }
-  const t = left.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
-  document.getElementById('gameTotal').textContent = t + ' cartes encore en jeu';
+  const total = left.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
+  document.getElementById('gameTotal').textContent = total + ' ' + t('cardsStill');
 }
 
 function play(i, d) { left[i] = Math.min(counts[i], Math.max(0, left[i] + d)); save(); publishGameLink(); writeGame(); renderGame(); }
 
 function rulesCard(r, extra) {
+  const card = locCard(r);
   return '<div class="rules">' + imgHtml(r) +
-    '<div class="rules-text"><b>' + r.v + ' · ' + r.name + '</b>' + (extra || '') + '<br>' + r.rule + '</div></div>';
+    '<div class="rules-text"><b>' + r.v + ' · ' + card.name + '</b>' + (extra || '') + '<br>' + card.rule + '</div></div>';
 }
 
 function renderGameRulesPage() {
@@ -290,8 +295,8 @@ function renderGameRulesPage() {
   const base = ROLES.map((r, i) => all || counts[i] > 0 ? rulesCard(r) : '').join('');
   const ext = EXT_V2.map((r, i) => all || counts[ROLES.length + i] > 0 ? rulesCard(r, ' · x' + r.qty) : '').join('');
   document.getElementById('gameRulesList').innerHTML =
-    (base ? '<h3 class="rules-section">Jeu de base</h3>' + base : '') +
-    (ext ? '<h3 class="rules-section">Extension Faveur et Trahison</h3>' + ext : '');
+    (base ? '<h3 class="rules-section">' + t('baseGame') + '</h3>' + base : '') +
+    (ext ? '<h3 class="rules-section">' + t('expansion') + '</h3>' + ext : '');
 }
 
 function showRules(from) {
@@ -306,9 +311,9 @@ function showRules(from) {
   const ext = EXT_V2.map(r => rulesCard(r, ' · x' + r.qty)).join('');
   const events = EVENTS.map(r => rulesCard(r)).join('');
   document.getElementById('rulesList').innerHTML =
-    '<h3 class="rules-section">Jeu de base</h3>' + base +
-    '<h3 class="rules-section">Extension Faveur et Trahison</h3>' + ext +
-    '<h3 class="rules-section">Événements</h3>' + events;
+    '<h3 class="rules-section">' + t('baseGame') + '</h3>' + base +
+    '<h3 class="rules-section">' + t('expansion') + '</h3>' + ext +
+    '<h3 class="rules-section">' + t('events') + '</h3>' + events;
   show('rulesPage');
 }
 
@@ -330,7 +335,7 @@ function writeGame() {
       etat: JSON.stringify(gameState()),
       updatedAt: Date.now()
     });
-  }).catch(() => showToast('Écriture Firestore impossible. Le lien reste utilisable.'));
+  }).catch(() => showToast(t('writeFail')));
 }
 
 function applyRemoteState(data) {
@@ -363,7 +368,7 @@ function listenGame() {
     if (!raw) return;
     try { applyRemoteState(typeof raw === 'string' ? JSON.parse(raw) : raw); }
     catch (e) {}
-  }, () => showToast('Synchronisation Firestore indisponible. Le lien reste utilisable.'));
+  }, () => showToast(t('syncFail')));
 }
 
 function ensureGameDoc() {
@@ -432,7 +437,7 @@ function fillWinnerSelect(players, selected) {
   const select = document.getElementById('winnerSelect');
   if (!select) return;
   select.innerHTML = players.map(p => '<option value="' + escapeHtml(p.nom) + '">' + escapeHtml(p.nom) + '</option>').join('') +
-    '<option value="' + ADD_PLAYER + '">Ajouter un nouveau nom</option>';
+    '<option value="' + ADD_PLAYER + '">' + t('addName') + '</option>';
   if (selected && players.some(p => p.nom === selected)) select.value = selected;
   else if (players.length) select.value = players[0].nom;
   else select.value = ADD_PLAYER;
@@ -442,7 +447,7 @@ function fillWinnerSelect(players, selected) {
 function paintRanking(players) {
   const body = document.getElementById('rankingBody');
   if (!body) return;
-  const sorted = players.slice().sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, 'fr'));
+  const sorted = players.slice().sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, getLang()));
   const topScore = sorted.length ? sorted[0].score : null;
   const allZero = sorted.length > 0 && sorted.every(p => p.score === 0);
   body.innerHTML = sorted.map((p, i) => {
@@ -505,7 +510,7 @@ function addWinnerName() {
   const input = document.getElementById('winnerNewName');
   const nom = input ? input.value.trim() : '';
   if (!nom) {
-    showToast('Saisis un nom.');
+    showToast(t('needName'));
     return;
   }
   loadPlayers().then(players => {
@@ -521,7 +526,7 @@ function addWinnerName() {
       if (input) input.value = '';
       renderRanking();
     });
-  }).catch(() => showToast('Impossible d\'ajouter ce nom.'));
+  }).catch(() => showToast(t('addNameFail')));
 }
 
 function closeWinner() {
@@ -533,7 +538,7 @@ function confirmWinner() {
   const select = document.getElementById('winnerSelect');
   if (select && select.value && select.value !== ADD_PLAYER) selectedWinner = select.value;
   if (!selectedWinner) {
-    showToast('Choisis un joueur.');
+    showToast(t('choosePlayer'));
     return;
   }
   const winnerName = selectedWinner;
@@ -544,10 +549,11 @@ function confirmWinner() {
     return savePlayers(players);
   }).then(() => {
     const announce = document.getElementById('winnerAnnounce');
-    announce.textContent = 'Vainqueur : ' + winnerName;
+    announce.textContent = t('winner') + ' ' + winnerName;
+    announce.dataset.winner = winnerName;
     announce.classList.remove('hidden');
     closeWinner();
-  }).catch(() => showToast('Score non enregistré.'));
+  }).catch(() => showToast(t('scoreFail')));
 }
 
 function showToast(msg) {
@@ -611,14 +617,14 @@ function copyText(text) {
 
 function copyShareLink() {
   const link = document.getElementById('shareLink').value || gameLink();
-  copyText(link).then(ok => showToast(ok ? 'Lien copié.' : link));
+  copyText(link).then(ok => showToast(ok ? t('linkCopied') : link));
 }
 
 function copyLink() {
   if (current === 'setup' && !startGame()) return;
   else if (current === 'game') publishGameLink();
   const link = gameLink();
-  copyText(link).then(ok => showToast(ok ? 'Lien copié.' : link));
+  copyText(link).then(ok => showToast(ok ? t('linkCopied') : link));
 }
 
 function applySharedGame(raw) {
@@ -645,7 +651,7 @@ function applySharedGame(raw) {
 }
 
 function joinGame() {
-  if (!applySharedGame(document.getElementById('joinInput').value)) showToast('Lien de partie invalide.');
+  if (!applySharedGame(document.getElementById('joinInput').value)) showToast(t('badLink'));
 }
 
 function openSharedGame() {
@@ -680,7 +686,7 @@ function setPullHint(on, ready) {
   const hint = document.getElementById('pullHint');
   if (!hint) return;
   hint.classList.toggle('hidden', !on);
-  hint.textContent = ready ? 'Relâchez pour actualiser' : 'Glissez pour actualiser';
+  hint.textContent = ready ? t('release') : t('pull');
 }
 
 document.addEventListener('touchstart', e => {
@@ -763,17 +769,17 @@ function placeEventTip(anchor) {
 }
 
 function showEventTip(index, anchor) {
-  const event = EVENTS[index - EVENT_START];
+  const event = locCard(EVENTS[index - EVENT_START]);
   if (!event) return;
   const tip = document.getElementById('eventTip');
   const desc = event.desc ? '<p class="event-tip-desc">' + event.desc + '</p>' : '';
-  tip.innerHTML = '<b>' + event.v + ' · ' + event.name + '</b>' + desc + '<p><b>Effet :</b> ' + event.rule + '</p>';
+  tip.innerHTML = '<b>' + event.v + ' · ' + event.name + '</b>' + desc + '<p><b>' + t('effect') + '</b> ' + event.rule + '</p>';
   eventTipShown = true;
   placeEventTip(anchor);
 }
 
 function showRoleTip(index, anchor) {
-  const role = ALL[index];
+  const role = locCard(ALL[index]);
   if (!role || index >= EVENT_START || !role.rule) return;
   const tip = document.getElementById('eventTip');
   tip.innerHTML = '<b>' + role.v + ' · ' + role.name + '</b><p class="event-tip-desc">' + role.rule + '</p>';
@@ -952,3 +958,33 @@ document.addEventListener('touchcancel', () => {
 }, { passive: true });
 
 if (document.getElementById('rankingBody')) listenRanking();
+
+window.addEventListener('loveletter-lang', () => {
+  const setupList = document.getElementById('setupList');
+  if (setupList && setupList.dataset.ready) {
+    delete setupList.dataset.ready;
+    renderSetup(true);
+  }
+  const gameList = document.getElementById('gameList');
+  if (gameList) {
+    delete gameList.dataset.key;
+    if (current === 'game') renderGame();
+  }
+  if (current === 'rulesPage') {
+    const base = ROLES.slice().reverse().map(r => rulesCard(r)).join('');
+    const ext = EXT_V2.map(r => rulesCard(r, ' · x' + r.qty)).join('');
+    const events = EVENTS.map(r => rulesCard(r)).join('');
+    document.getElementById('rulesList').innerHTML =
+      '<h3 class="rules-section">' + t('baseGame') + '</h3>' + base +
+      '<h3 class="rules-section">' + t('expansion') + '</h3>' + ext +
+      '<h3 class="rules-section">' + t('events') + '</h3>' + events;
+  }
+  if (current === 'gameRulesPage') renderGameRulesPage();
+  const announce = document.getElementById('winnerAnnounce');
+  if (announce && announce.dataset.winner) announce.textContent = t('winner') + ' ' + announce.dataset.winner;
+  const select = document.getElementById('winnerSelect');
+  if (select && select.options.length) {
+    const add = select.querySelector('option[value="' + ADD_PLAYER + '"]');
+    if (add) add.textContent = t('addName');
+  }
+});

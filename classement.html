@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-i18n-title="titleRanking">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,35 +8,36 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="styles.css?v=digits-georgia-bold">
+<link rel="stylesheet" href="styles.css?v=lang">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
-<button class="back-arrow" onclick="location.href='index.html'" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button class="back-arrow" onclick="location.href='index.html'" aria-label="Retour" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
-  <h1>Classement</h1>
+  <h1 data-i18n="ranking">Classement</h1>
   <div id="rankRefresh" class="rank-refresh hidden" role="status" aria-live="polite">
     <span class="rank-spinner" aria-hidden="true"></span>
-    <span>Actualisation…</span>
+    <span data-i18n="refreshing">Actualisation…</span>
   </div>
   <table class="ranking">
     <thead>
       <tr>
-        <th>Rang</th>
-        <th>Joueur</th>
-        <th>Score</th>
+        <th data-i18n="rank">Rang</th>
+        <th data-i18n="player">Joueur</th>
+        <th data-i18n="score">Score</th>
       </tr>
     </thead>
     <tbody id="rankingBody">
       <tr>
-        <td class="ranking-empty" colspan="3">Chargement…</td>
+        <td class="ranking-empty" colspan="3" data-i18n="loading">Chargement…</td>
       </tr>
     </tbody>
   </table>
-  <a class="big ghost" href="index.html">Retour à l'accueil</a>
+  <a class="big ghost" href="index.html" data-i18n="backHome">Retour à l'accueil</a>
 </main>
-<script src="game.js?v=rank-pull"></script>
+<script src="i18n.js?v=lang"></script>
+<script src="game.js?v=lang"></script>
 </body>
 </html>
