@@ -544,12 +544,12 @@ function placeEventTip(anchor) {
   const rect = anchor.getBoundingClientRect();
   tip.classList.remove('hidden');
   const tipRect = tip.getBoundingClientRect();
-  let left = rect.left;
-  let top = rect.bottom + 8;
+  let left = rect.left + (rect.width - tipRect.width) / 2;
+  let top = rect.top - tipRect.height - 8;
   if (left + tipRect.width > window.innerWidth - 12) left = window.innerWidth - tipRect.width - 12;
   if (left < 12) left = 12;
-  if (top + tipRect.height > window.innerHeight - 12) top = rect.top - tipRect.height - 8;
-  if (top < 12) top = 12;
+  if (top < 12) top = rect.bottom + 8;
+  if (top + tipRect.height > window.innerHeight - 12) top = Math.max(12, window.innerHeight - tipRect.height - 12);
   tip.style.left = left + 'px';
   tip.style.top = top + 'px';
 }
@@ -558,7 +558,7 @@ function showEventTip(index, anchor) {
   const event = EVENTS[index - EVENT_START];
   if (!event) return;
   const tip = document.getElementById('eventTip');
-  const desc = event.desc ? '<p>' + event.desc + '</p>' : '';
+  const desc = event.desc ? '<p class="event-tip-desc">' + event.desc + '</p>' : '';
   tip.innerHTML = '<b>' + event.v + ' · ' + event.name + '</b>' + desc + '<p><b>Effet :</b> ' + event.rule + '</p>';
   eventTipShown = true;
   placeEventTip(anchor);
@@ -579,7 +579,7 @@ function beginEventHold(id, x, y, target) {
     if (!eventTipHold) return;
     showEventTip(eventTipHold.index, eventTipHold.row);
     eventTipTimer = null;
-  }, 500);
+  }, 250);
 }
 
 function moveEventHold(id, x, y) {
