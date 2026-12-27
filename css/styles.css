@@ -110,7 +110,7 @@
   }
   #home a[href="classement.html"] .btn-home-icon { height: 58px; }
   @media (min-width: 701px) {
-    #home a[href="classement.html"] .btn-home-icon { height: 32px; }
+    #home a[href="classement.html"] .btn-home-icon { height: 37px; }
   }
   .menu-pair { display: flex; flex-direction: column; }
   @media (min-width: 701px) {
