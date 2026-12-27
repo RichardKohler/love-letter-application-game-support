@@ -29,7 +29,11 @@
   @media (min-width: 701px) {
     body.home-screen { background-size: cover; background-position: center center; }
     body.home-screen main { max-width: none; width: 100%; margin: 0; }
-    body.home-screen #home:not(.hidden) { position: fixed; left: 34px; top: 0; bottom: 0; transform: none; width: 280px; height: max-content; margin: auto 0; min-height: 0; max-height: calc(100dvh - 88px); justify-content: center; align-items: stretch; }
+    body.home-screen h1,
+    body.home-screen .home-extension { position: fixed; left: calc(33% - 26px); width: max-content; margin: 0; }
+    body.home-screen h1 { top: 45px; }
+    body.home-screen .home-extension { top: 102px; }
+    body.home-screen #home:not(.hidden) { position: fixed; left: calc(33% - 166px); top: 0; bottom: 0; transform: none; width: 280px; height: max-content; margin: auto 0; min-height: 0; max-height: calc(100dvh - 88px); justify-content: center; align-items: stretch; }
     body.home-screen .home-footer { top: auto; bottom: 0; left: 0; right: 0; justify-content: space-between; padding-left: 16px; padding-right: 16px; color: #ffffff; font-size: 18px; text-shadow: 0 1px 2px rgba(59, 29, 29, 0.7); }
   }
   .home-footer { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); color: #7a1f3d; font-size: 0.95rem; pointer-events: none; }
@@ -64,8 +68,8 @@
     #home .big:not(.ghost) { font-weight: normal; }
   }
   @media (min-width: 701px) {
-    body.home-screen h1 { font-size: 43px; transform: translateY(-16px); text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
-    body.home-screen .home-extension { transform: translateY(-18px); text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
+    body.home-screen h1 { font-size: 43px; transform: translateX(-50%) translateY(-16px); text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
+    body.home-screen .home-extension { transform: translateX(-50%) translateY(-18px); text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
     #home .big:not(.ghost) { font-weight: normal; }
   }
   #home a[href="classement.html"],
