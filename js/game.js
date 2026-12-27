@@ -1,3 +1,6 @@
+// Logique de jeu : composition, suivi des cartes, partage, classement et infobulles.
+// Les images sont lues depuis ../assets/, car les pages sont dans pages/.
+// Connexion Firestore : lecture et écriture des parties et du classement.
 const firebaseConfig = {
   apiKey: "AIzaSyDew2krjYRsr4ka9OCTls-fjQPW1d5N0Kc",
   authDomain: "love-letter-game-support.firebaseapp.com",
@@ -13,57 +16,60 @@ if (typeof firebase !== 'undefined') {
   db = firebase.firestore();
   authReady = firebase.auth().signInAnonymously().then(() => true).catch(() => false);
 }
+// Personnages du jeu de base.
 const ROLES = [
-  { v: 0, name: 'Espionne', qty: 2, color: '#6b6b8a', image: 'assets/portraits/Espionne.png', rule: "Aucun effet actif. Si vous êtes le seul joueur en lice à avoir joué ou défaussé une Espionne à la fin de la manche, vous gagnez 1 pion Faveur." },
-  { v: 1, name: 'Garde', qty: 6, color: '#8a5a3c', image: 'assets/portraits/Garde.png', rule: "Choisissez un autre joueur et nommez un personnage autre que le Garde. S'il a cette carte en main, il quitte la manche." },
-  { v: 2, name: 'Prêtre', qty: 2, color: '#7a4a8a', image: 'assets/portraits/Pretre.png', rule: "Choisissez un autre joueur et regardez sa main." },
-  { v: 3, name: 'Baron', qty: 2, color: '#3c7a6a', image: 'assets/portraits/Baron.png', rule: "Choisissez un autre joueur et comparez discrètement vos mains. Celui dont la carte a la plus faible valeur quitte la manche. En cas d'égalité, personne ne la quitte." },
-  { v: 4, name: 'Servante', qty: 2, color: '#5a8a3c', image: 'assets/portraits/Servante.png', rule: "Jusqu'à votre prochain tour, les autres joueurs ne peuvent pas vous cibler." },
-  { v: 5, name: 'Prince', qty: 2, color: '#3c6a8a', image: 'assets/portraits/Prince.png', rule: "Choisissez n'importe quel joueur, vous compris. Il défausse sa main sans résoudre son effet et en pioche une nouvelle. Si le paquet est épuisé, il prend la carte mise de côté." },
-  { v: 6, name: 'Chancelier', qty: 2, color: '#8a7a3c', image: 'assets/portraits/Chancelier.png', rule: "Piochez 2 cartes, gardez-en une et remettez les 2 autres sous le paquet dans l'ordre de votre choix." },
-  { v: 7, name: 'Roi', qty: 1, color: '#8a3c3c', image: 'assets/portraits/Roi.png', rule: "Choisissez un autre joueur et échangez vos mains." },
-  { v: 8, name: 'Comtesse', qty: 1, color: '#a0407a', image: 'assets/portraits/Comtesse.png', rule: "Sans effet quand elle est jouée. Si l'autre carte de votre main est le Roi ou un Prince, vous devez jouer la Comtesse." },
-  { v: 9, name: 'Princesse', qty: 1, color: '#7a1f3d', image: 'assets/portraits/Princesse.png', rule: "Si vous la jouez ou la défaussez, vous quittez la manche." }
+  { v: 0, name: 'Espionne', qty: 2, color: '#6b6b8a', image: '../assets/portraits/Espionne.png', rule: "Aucun effet actif. Si vous êtes le seul joueur en lice à avoir joué ou défaussé une Espionne à la fin de la manche, vous gagnez 1 pion Faveur." },
+  { v: 1, name: 'Garde', qty: 6, color: '#8a5a3c', image: '../assets/portraits/Garde.png', rule: "Choisissez un autre joueur et nommez un personnage autre que le Garde. S'il a cette carte en main, il quitte la manche." },
+  { v: 2, name: 'Prêtre', qty: 2, color: '#7a4a8a', image: '../assets/portraits/Pretre.png', rule: "Choisissez un autre joueur et regardez sa main." },
+  { v: 3, name: 'Baron', qty: 2, color: '#3c7a6a', image: '../assets/portraits/Baron.png', rule: "Choisissez un autre joueur et comparez discrètement vos mains. Celui dont la carte a la plus faible valeur quitte la manche. En cas d'égalité, personne ne la quitte." },
+  { v: 4, name: 'Servante', qty: 2, color: '#5a8a3c', image: '../assets/portraits/Servante.png', rule: "Jusqu'à votre prochain tour, les autres joueurs ne peuvent pas vous cibler." },
+  { v: 5, name: 'Prince', qty: 2, color: '#3c6a8a', image: '../assets/portraits/Prince.png', rule: "Choisissez n'importe quel joueur, vous compris. Il défausse sa main sans résoudre son effet et en pioche une nouvelle. Si le paquet est épuisé, il prend la carte mise de côté." },
+  { v: 6, name: 'Chancelier', qty: 2, color: '#8a7a3c', image: '../assets/portraits/Chancelier.png', rule: "Piochez 2 cartes, gardez-en une et remettez les 2 autres sous le paquet dans l'ordre de votre choix." },
+  { v: 7, name: 'Roi', qty: 1, color: '#8a3c3c', image: '../assets/portraits/Roi.png', rule: "Choisissez un autre joueur et échangez vos mains." },
+  { v: 8, name: 'Comtesse', qty: 1, color: '#a0407a', image: '../assets/portraits/Comtesse.png', rule: "Sans effet quand elle est jouée. Si l'autre carte de votre main est le Roi ou un Prince, vous devez jouer la Comtesse." },
+  { v: 9, name: 'Princesse', qty: 1, color: '#7a1f3d', image: '../assets/portraits/Princesse.png', rule: "Si vous la jouez ou la défaussez, vous quittez la manche." }
 ];
+// Personnages de l'extension Faveur et Trahison.
 const EXT_V2 = [
-  { v: 6, name: 'Impératrice', qty: 1, image: 'assets/portraits/Imperatrice.png', rule: "Ciblez 2 joueurs. Leur prochaine carte jouée doit avoir une valeur différente de celles déjà posées devant eux, sinon ils sont éliminés." },
-  { v: 6, name: 'Cardinal', qty: 1, image: 'assets/portraits/Cardinal.png', rule: "Si cette carte est dans votre pile de défausse, ajoutez +1 à la valeur de votre carte en main lors du dénouement final." },
-  { v: 5, name: 'Intendante', qty: 1, image: 'assets/portraits/Intendante.png', rule: "Regardez secrètement une carte d'un joueur. Répétez l'action pour chaque pion Faveur que vous possédez." },
-  { v: 5, name: 'Régent', qty: 1, image: 'assets/portraits/Regent.png', rule: "Chaque joueur doit jouer une carte supérieure à celle du joueur précédent. S'il ne peut pas, il est éliminé et l'effet s'arrête. Lors de cet effet, le Régent vaut 0." },
-  { v: 5, name: 'Inquisiteur', qty: 1, image: 'assets/portraits/Inquisiteur.png', rule: "Choisissez un joueur. Au prochain tour, il doit jouer sa carte de valeur la plus haute." },
-  { v: 4, name: 'Courtisane', qty: 2, image: 'assets/portraits/Courtisane.png', rule: "Tant qu'aucune carte de valeur supérieure à 4 n'est jouée ou défaussée, vous êtes immunisé contre les effets des cartes des autres joueurs." },
-  { v: 4, name: 'Chevalier', qty: 2, image: 'assets/portraits/Chevalier.png', rule: "Jusqu'à votre prochain tour, tout joueur qui vous cible doit vous révéler sa carte." },
-  { v: 3, name: 'Duc', qty: 1, image: 'assets/portraits/Duc.png', rule: "Pour chaque joueur éliminé, la valeur de la carte augmente de 1." },
-  { v: 3, name: 'Mousquetaire', qty: 3, image: 'assets/portraits/Mousquetaire.png', rule: "Rejouez le pouvoir d'une carte déjà jouée par un joueur ayant posé un Mousquetaire." },
-  { v: 3, name: 'Baronne', qty: 1, image: 'assets/portraits/Baronne.png', rule: "Si un Baron vous cible et que vous avez cette carte en main, vous gagnez automatiquement le duel." },
-  { v: 3, name: 'Duelliste', qty: 1, image: 'assets/portraits/Duelliste.png', rule: "Choisissez un joueur. Si l'une de vos cartes jouées a la même valeur que sa carte en main, il est éliminé. Sinon, vous êtes éliminé." },
-  { v: 2, name: 'Oracle', qty: 2, image: 'assets/portraits/Oracle.png', rule: "Regardez la carte du dessus de la pioche et décidez de la remettre ou non sous la pioche." },
-  { v: 2, name: 'Ménestrelle', qty: 2, image: 'assets/portraits/Menestrelle.png', rule: "Choisissez un joueur. Il doit révéler si sa carte est un personnage féminin ou masculin." },
-  { v: 2, name: 'Conspirateur', qty: 2, image: 'assets/portraits/Conspirateur.png', rule: "Choisissez un autre joueur. Si la prochaine carte jouée cible un joueur, elle doit cibler celui que vous avez désigné." },
-  { v: 1, name: 'Assassin', qty: 1, image: 'assets/portraits/Assassin.png', rule: "Si vous n'avez pas joué de Garde, éliminez les joueurs dont la carte en main égale le nombre de vos cartes jouées. Sinon, jouez cette carte comme un Garde." },
-  { v: 1, name: 'Pénitent', qty: 1, image: 'assets/portraits/Penitent.png', rule: "Se joue comme un Garde. Jusqu'à votre prochain tour, vous êtes immunisé contre les effets des cartes des joueurs ayant plus de pions Faveur que vous." },
-  { v: 1, name: 'Corsaire', qty: 1, image: 'assets/portraits/Corsaire.png', rule: "Se joue comme un Garde. De plus, choisissez une des cartes jouées par votre cible, placez-la dans la pioche, puis mélangez la pioche." },
-  { v: 1, name: 'Capitaine', qty: 1, image: 'assets/portraits/Capitaine.png', rule: "Se joue comme un Garde. Si votre première tentative échoue, vous pouvez cibler un autre joueur et un autre rôle." },
-  { v: 0, name: 'Bouffon', qty: 1, image: 'assets/portraits/Bouffon.png', rule: "Choisissez un joueur. Si ce joueur gagne la manche et que vous n'êtes pas éliminé, gagnez aussi un pion Faveur." },
-  { v: 0, name: 'Voleuse', qty: 1, image: 'assets/portraits/Voleuse.png', rule: "Si aucun Garde n'a été joué ce tour, nommez un joueur et un rôle. Si votre choix est juste, prenez-lui un pion Faveur. Retirez-vous du round." },
-  { v: 0, name: 'Trésorier', qty: 1, image: 'assets/portraits/Tresorier.png', rule: "Lors du dénouement final, si vous avez le plus grand nombre d'occurrences d'une même valeur parmi vos cartes jouées, gagnez 1 pion Faveur." }
+  { v: 6, name: 'Impératrice', qty: 1, image: '../assets/portraits/Imperatrice.png', rule: "Ciblez 2 joueurs. Leur prochaine carte jouée doit avoir une valeur différente de celles déjà posées devant eux, sinon ils sont éliminés." },
+  { v: 6, name: 'Cardinal', qty: 1, image: '../assets/portraits/Cardinal.png', rule: "Si cette carte est dans votre pile de défausse, ajoutez +1 à la valeur de votre carte en main lors du dénouement final." },
+  { v: 5, name: 'Intendante', qty: 1, image: '../assets/portraits/Intendante.png', rule: "Regardez secrètement une carte d'un joueur. Répétez l'action pour chaque pion Faveur que vous possédez." },
+  { v: 5, name: 'Régent', qty: 1, image: '../assets/portraits/Regent.png', rule: "Chaque joueur doit jouer une carte supérieure à celle du joueur précédent. S'il ne peut pas, il est éliminé et l'effet s'arrête. Lors de cet effet, le Régent vaut 0." },
+  { v: 5, name: 'Inquisiteur', qty: 1, image: '../assets/portraits/Inquisiteur.png', rule: "Choisissez un joueur. Au prochain tour, il doit jouer sa carte de valeur la plus haute." },
+  { v: 4, name: 'Courtisane', qty: 2, image: '../assets/portraits/Courtisane.png', rule: "Tant qu'aucune carte de valeur supérieure à 4 n'est jouée ou défaussée, vous êtes immunisé contre les effets des cartes des autres joueurs." },
+  { v: 4, name: 'Chevalier', qty: 2, image: '../assets/portraits/Chevalier.png', rule: "Jusqu'à votre prochain tour, tout joueur qui vous cible doit vous révéler sa carte." },
+  { v: 3, name: 'Duc', qty: 1, image: '../assets/portraits/Duc.png', rule: "Pour chaque joueur éliminé, la valeur de la carte augmente de 1." },
+  { v: 3, name: 'Mousquetaire', qty: 3, image: '../assets/portraits/Mousquetaire.png', rule: "Rejouez le pouvoir d'une carte déjà jouée par un joueur ayant posé un Mousquetaire." },
+  { v: 3, name: 'Baronne', qty: 1, image: '../assets/portraits/Baronne.png', rule: "Si un Baron vous cible et que vous avez cette carte en main, vous gagnez automatiquement le duel." },
+  { v: 3, name: 'Duelliste', qty: 1, image: '../assets/portraits/Duelliste.png', rule: "Choisissez un joueur. Si l'une de vos cartes jouées a la même valeur que sa carte en main, il est éliminé. Sinon, vous êtes éliminé." },
+  { v: 2, name: 'Oracle', qty: 2, image: '../assets/portraits/Oracle.png', rule: "Regardez la carte du dessus de la pioche et décidez de la remettre ou non sous la pioche." },
+  { v: 2, name: 'Ménestrelle', qty: 2, image: '../assets/portraits/Menestrelle.png', rule: "Choisissez un joueur. Il doit révéler si sa carte est un personnage féminin ou masculin." },
+  { v: 2, name: 'Conspirateur', qty: 2, image: '../assets/portraits/Conspirateur.png', rule: "Choisissez un autre joueur. Si la prochaine carte jouée cible un joueur, elle doit cibler celui que vous avez désigné." },
+  { v: 1, name: 'Assassin', qty: 1, image: '../assets/portraits/Assassin.png', rule: "Si vous n'avez pas joué de Garde, éliminez les joueurs dont la carte en main égale le nombre de vos cartes jouées. Sinon, jouez cette carte comme un Garde." },
+  { v: 1, name: 'Pénitent', qty: 1, image: '../assets/portraits/Penitent.png', rule: "Se joue comme un Garde. Jusqu'à votre prochain tour, vous êtes immunisé contre les effets des cartes des joueurs ayant plus de pions Faveur que vous." },
+  { v: 1, name: 'Corsaire', qty: 1, image: '../assets/portraits/Corsaire.png', rule: "Se joue comme un Garde. De plus, choisissez une des cartes jouées par votre cible, placez-la dans la pioche, puis mélangez la pioche." },
+  { v: 1, name: 'Capitaine', qty: 1, image: '../assets/portraits/Capitaine.png', rule: "Se joue comme un Garde. Si votre première tentative échoue, vous pouvez cibler un autre joueur et un autre rôle." },
+  { v: 0, name: 'Bouffon', qty: 1, image: '../assets/portraits/Bouffon.png', rule: "Choisissez un joueur. Si ce joueur gagne la manche et que vous n'êtes pas éliminé, gagnez aussi un pion Faveur." },
+  { v: 0, name: 'Voleuse', qty: 1, image: '../assets/portraits/Voleuse.png', rule: "Si aucun Garde n'a été joué ce tour, nommez un joueur et un rôle. Si votre choix est juste, prenez-lui un pion Faveur. Retirez-vous du round." },
+  { v: 0, name: 'Trésorier', qty: 1, image: '../assets/portraits/Tresorier.png', rule: "Lors du dénouement final, si vous avez le plus grand nombre d'occurrences d'une même valeur parmi vos cartes jouées, gagnez 1 pion Faveur." }
 ];
+// Cartes de l'extension Événements.
 const EVENTS = [
-  { v: 0, name: 'Décret Royal', image: 'assets/evenements/DecretRoyal.jpg', desc: "Le souverain impose son autorité.", rule: "Round appliquant les règles classiques." },
-  { v: 1, name: 'Carnaval des Masques', image: 'assets/evenements/CarnavalDesMasques.jpg', desc: "Au carnaval, les apparences sont trompeuses. Les plus modestes peuvent parfois devenir les grands vainqueurs.", rule: "À la fin du round, le joueur possédant la carte de plus faible valeur remporte le jeton, au lieu du joueur possédant la carte de plus forte valeur." },
-  { v: 2, name: 'Le Grand Tournoi', image: 'assets/evenements/GrandTournoi.jpg', desc: "Les prétendants rivalisent pour démontrer leur prestige et leur valeur auprès de la cour.", rule: "À la fin du round, chaque joueur encore en jeu additionne les valeurs de ses trois dernières cartes jouées. Le joueur ayant le total le plus élevé remporte le jeton." },
-  { v: 3, name: 'La Chasse aux Nobles', image: 'assets/evenements/ChasseAuxNobles.jpg', desc: "Le roi souhaite faire tomber les plus puissants de son royaume. Nul ne peut prétendre au trône sans prendre de risques.", rule: "À la fin du round, le joueur possédant la carte de plus forte valeur est éliminé de la course à la victoire. Le joueur ayant la deuxième plus forte valeur remporte le jeton." },
-  { v: 4, name: 'Le Marché Noir', image: 'assets/evenements/MarcheNoir.jpg', desc: "Dans les ruelles sombres, chacun peut se débarrasser d'un mauvais tirage et tenter sa chance auprès de mystérieux marchands.", rule: "Au début du round, après avoir reçu sa première carte, chaque joueur peut choisir de la défausser pour en piocher une nouvelle. Cette possibilité n'est utilisable qu'une seule fois par joueur." },
-  { v: 5, name: 'Mariage Royal', image: 'assets/evenements/MariageRoyal.jpg', desc: "Deux nobles sont unis par un mariage arrangé. Désormais, leurs destins sont liés : la fortune de l'un devient celle de l'autre.", rule: "Au début du round, deux joueurs sont désignés aléatoirement comme mariés. Si l'un des deux remporte le round, son partenaire remporte également le jeton. Si l'un des deux est éliminé, l'autre subit le même sort." },
-  { v: 6, name: 'Foire des Voyageurs', image: 'assets/evenements/FoireDesVoyageurs.jpg', desc: "De passage dans le royaume, les voyageurs installent leurs étals et proposent des échanges que nul ne saurait refuser.", rule: "Chaque fois qu'un joueur est éliminé, celui-ci peut choisir un joueur pour le forcer à échanger sa carte avec un autre joueur." },
-  { v: 7, name: 'Faveur de la Princesse', image: 'assets/evenements/FaveurDeLaPrincesse.jpg', desc: "Deux missives ont été confiées à la cour. Celui qui saura gagner les faveurs de la princesse recevra une récompense exceptionnelle.", rule: "Le vainqueur du round remporte 2 jetons au lieu d'un seul." },
-  { v: 8, name: 'La Guerre de Succession', image: 'assets/evenements/GuerreDeSuccession.jpg', desc: "Le royaume sombre dans le chaos. Pour accéder au trône, il ne suffit plus d'être puissant : il faut éliminer ses rivaux.", rule: "À la fin du round, le joueur ayant éliminé le plus d'adversaires remporte le jeton, quelle que soit la valeur de sa carte en main ou même s'il a été éliminé. Le décompte habituel des cartes ne s'applique pas." },
-  { v: 9, name: 'La Protection Royale', image: 'assets/evenements/ProtectionRoyale.jpg', desc: "Le roi accorde sa protection au noble qui se distingue par sa puissance. Pour un temps, nul ne pourra l'atteindre.", rule: "À la fin du premier tour, le joueur ayant posé la carte de plus forte valeur bénéficie d'une immunité contre tous les effets des cartes adverses jusqu'à la fin du tour suivant." },
-  { v: 10, name: 'Le Pacte des Ombres', image: 'assets/evenements/PacteDesOmbres.jpg', desc: "Dans l'ombre, certains nobles préfèrent s'entendre plutôt que s'affronter.", rule: "Au début du round, chaque joueur choisit secrètement un autre joueur. Si deux joueurs se choisissent mutuellement, ils sont protégés contre les effets de ciblage l'un de l'autre pendant ce round." },
-  { v: 11, name: 'La Fortune du Destin', image: 'assets/evenements/FortuneDuDestin.jpg', desc: "La fortune sourit parfois aux audacieux, mais le destin reste imprévisible.", rule: "Au début du round, une valeur de carte est tirée au hasard. Le joueur qui possède cette valeur à la fin du round remporte le jeton, indépendamment des autres cartes. Le décompte habituel des cartes ne s'applique pas." },
-  { v: 12, name: 'Disgrâce Royale', image: 'assets/evenements/DisgraceRoyale.png', desc: "À la cour, les faveurs peuvent être aussi éphémères que cruelles. Un prétendant victorieux peut préférer voir son rival perdre ses privilèges plutôt que d'accroître les siens.", rule: "À la fin du round, le vainqueur peut choisir de renoncer à son jeton de faveur pour défausser tous les jetons de faveur d'un autre joueur." }
+  { v: 0, name: 'Décret Royal', image: '../assets/evenements/DecretRoyal.jpg', desc: "Le souverain impose son autorité.", rule: "Round appliquant les règles classiques." },
+  { v: 1, name: 'Carnaval des Masques', image: '../assets/evenements/CarnavalDesMasques.jpg', desc: "Au carnaval, les apparences sont trompeuses. Les plus modestes peuvent parfois devenir les grands vainqueurs.", rule: "À la fin du round, le joueur possédant la carte de plus faible valeur remporte le jeton, au lieu du joueur possédant la carte de plus forte valeur." },
+  { v: 2, name: 'Le Grand Tournoi', image: '../assets/evenements/GrandTournoi.jpg', desc: "Les prétendants rivalisent pour démontrer leur prestige et leur valeur auprès de la cour.", rule: "À la fin du round, chaque joueur encore en jeu additionne les valeurs de ses trois dernières cartes jouées. Le joueur ayant le total le plus élevé remporte le jeton." },
+  { v: 3, name: 'La Chasse aux Nobles', image: '../assets/evenements/ChasseAuxNobles.jpg', desc: "Le roi souhaite faire tomber les plus puissants de son royaume. Nul ne peut prétendre au trône sans prendre de risques.", rule: "À la fin du round, le joueur possédant la carte de plus forte valeur est éliminé de la course à la victoire. Le joueur ayant la deuxième plus forte valeur remporte le jeton." },
+  { v: 4, name: 'Le Marché Noir', image: '../assets/evenements/MarcheNoir.jpg', desc: "Dans les ruelles sombres, chacun peut se débarrasser d'un mauvais tirage et tenter sa chance auprès de mystérieux marchands.", rule: "Au début du round, après avoir reçu sa première carte, chaque joueur peut choisir de la défausser pour en piocher une nouvelle. Cette possibilité n'est utilisable qu'une seule fois par joueur." },
+  { v: 5, name: 'Mariage Royal', image: '../assets/evenements/MariageRoyal.jpg', desc: "Deux nobles sont unis par un mariage arrangé. Désormais, leurs destins sont liés : la fortune de l'un devient celle de l'autre.", rule: "Au début du round, deux joueurs sont désignés aléatoirement comme mariés. Si l'un des deux remporte le round, son partenaire remporte également le jeton. Si l'un des deux est éliminé, l'autre subit le même sort." },
+  { v: 6, name: 'Foire des Voyageurs', image: '../assets/evenements/FoireDesVoyageurs.jpg', desc: "De passage dans le royaume, les voyageurs installent leurs étals et proposent des échanges que nul ne saurait refuser.", rule: "Chaque fois qu'un joueur est éliminé, celui-ci peut choisir un joueur pour le forcer à échanger sa carte avec un autre joueur." },
+  { v: 7, name: 'Faveur de la Princesse', image: '../assets/evenements/FaveurDeLaPrincesse.jpg', desc: "Deux missives ont été confiées à la cour. Celui qui saura gagner les faveurs de la princesse recevra une récompense exceptionnelle.", rule: "Le vainqueur du round remporte 2 jetons au lieu d'un seul." },
+  { v: 8, name: 'La Guerre de Succession', image: '../assets/evenements/GuerreDeSuccession.jpg', desc: "Le royaume sombre dans le chaos. Pour accéder au trône, il ne suffit plus d'être puissant : il faut éliminer ses rivaux.", rule: "À la fin du round, le joueur ayant éliminé le plus d'adversaires remporte le jeton, quelle que soit la valeur de sa carte en main ou même s'il a été éliminé. Le décompte habituel des cartes ne s'applique pas." },
+  { v: 9, name: 'La Protection Royale', image: '../assets/evenements/ProtectionRoyale.jpg', desc: "Le roi accorde sa protection au noble qui se distingue par sa puissance. Pour un temps, nul ne pourra l'atteindre.", rule: "À la fin du premier tour, le joueur ayant posé la carte de plus forte valeur bénéficie d'une immunité contre tous les effets des cartes adverses jusqu'à la fin du tour suivant." },
+  { v: 10, name: 'Le Pacte des Ombres', image: '../assets/evenements/PacteDesOmbres.jpg', desc: "Dans l'ombre, certains nobles préfèrent s'entendre plutôt que s'affronter.", rule: "Au début du round, chaque joueur choisit secrètement un autre joueur. Si deux joueurs se choisissent mutuellement, ils sont protégés contre les effets de ciblage l'un de l'autre pendant ce round." },
+  { v: 11, name: 'La Fortune du Destin', image: '../assets/evenements/FortuneDuDestin.jpg', desc: "La fortune sourit parfois aux audacieux, mais le destin reste imprévisible.", rule: "Au début du round, une valeur de carte est tirée au hasard. Le joueur qui possède cette valeur à la fin du round remporte le jeton, indépendamment des autres cartes. Le décompte habituel des cartes ne s'applique pas." },
+  { v: 12, name: 'Disgrâce Royale', image: '../assets/evenements/DisgraceRoyale.png', desc: "À la cour, les faveurs peuvent être aussi éphémères que cruelles. Un prétendant victorieux peut préférer voir son rival perdre ses privilèges plutôt que d'accroître les siens.", rule: "À la fin du round, le vainqueur peut choisir de renoncer à son jeton de faveur pour défausser tous les jetons de faveur d'un autre joueur." }
 ];
-// Pour mettre une vraie image : ajouter image: 'assets/portraits/garde.jpg' dans le rôle.
+// Pour mettre une vraie image : ajouter image: '../assets/portraits/garde.jpg' dans le rôle.
 const ALL = ROLES.concat(EXT_V2).concat(EVENTS);
 const EVENT_START = ROLES.length + EXT_V2.length;
 
@@ -92,12 +98,14 @@ let applyingRemote = false;
 let navStack = [];
 let goingBack = false;
 
+// Complète un tableau de compteurs si d'anciennes parties ont moins de cartes.
 function padCounts(arr) {
   const out = Array.isArray(arr) ? arr.slice(0, ALL.length) : [];
   while (out.length < ALL.length) out.push(0);
   return out;
 }
 
+// Affiche un écran et mémorise la navigation.
 function show(id) {
   if (!goingBack && current && current !== id) navStack.push(current);
   current = id;
@@ -111,18 +119,22 @@ function show(id) {
   if (id !== 'game') closeWinner();
 }
 
+// Revient à l'écran précédent.
 function goBack() {
   if (current === 'rulesPage' || current === 'gameRulesPage') show(backTo);
   else show('home');
 }
 
+// Retourne les deux premières lettres d'un nom, pour l'affichage de secours.
 function initials(n) { return n.slice(0, 2).toUpperCase(); }
 
+// Construit l'image d'une carte, ou ses initiales si l'image manque.
 function imgHtml(r) {
   if (r.image) return '<div class="img"><img src="' + r.image + '"></div>';
   return '<div class="img" style="background:' + r.color + '"><div style="font-size:1.4rem">' + r.v + '</div><div style="font-size:.8rem">' + initials(r.name) + '</div></div>';
 }
 
+// Prépare une nouvelle composition de paquet.
 function newGame() {
   counts = ALL.map(() => 0);
   eventsOpen = false;
@@ -134,6 +146,7 @@ function newGame() {
   show('setup');
 }
 
+// Affiche une ligne de personnage dans la composition.
 function setupRow(r, i) {
   const card = locCard(r);
   const qty = r.qty ? ' (' + r.qty + ')' : '';
@@ -142,6 +155,7 @@ function setupRow(r, i) {
     '<div class="ctrl"><button onclick="change(' + i + ',-1)">−</button><span data-count="' + i + '">' + counts[i] + '</span><button onclick="change(' + i + ',1)">+</button></div></div>';
 }
 
+// Affiche une ligne d'événement dans la composition.
 function eventSetupRow(r, i) {
   const card = locCard(r);
   return '<div class="role" data-setup="' + i + '">' + imgHtml(r) +
@@ -149,10 +163,12 @@ function eventSetupRow(r, i) {
     '<input type="checkbox" data-event="' + i + '"' + (counts[i] > 0 ? ' checked' : '') + ' onchange="toggleEvent(' + i + ', this.checked)" aria-label="' + t('enable') + ' ' + card.name + '"></div>';
 }
 
+// Décoche tous les événements.
 function clearEvents() {
   for (let i = EVENT_START; i < ALL.length; i++) counts[i] = 0;
 }
 
+// Met à jour le panneau des événements selon les cases cochées.
 function syncEventsPanel() {
   const body = document.getElementById('eventsSetup');
   const master = document.getElementById('eventsEnabled');
@@ -166,6 +182,7 @@ function syncEventsPanel() {
   }
 }
 
+// Active ou désactive l'extension Événements.
 function toggleEventsEnabled(on) {
   eventsOpen = on;
   if (!on) clearEvents();
@@ -173,16 +190,19 @@ function toggleEventsEnabled(on) {
   renderSetup();
 }
 
+// Ajoute ou retire un événement du paquet.
 function toggleEvent(i, on) {
   if (!eventsOpen) { counts[i] = 0; syncEventsPanel(); return; }
   counts[i] = on ? 1 : 0;
   renderSetup();
 }
 
+// Donne l'ordre d'affichage de l'extension Faveur et Trahison.
 function v2SetupOrder() {
   return EXT_V2.map((r, i) => ({ r, i })).sort((a, b) => a.r.v - b.r.v || locCard(a.r).name.localeCompare(locCard(b.r).name, getLang()));
 }
 
+// Dessine l'écran de composition du paquet.
 function renderSetup(preserve) {
   const list = document.getElementById('setupList');
   if (!list.dataset.ready) {
@@ -211,8 +231,10 @@ function renderSetup(preserve) {
   document.getElementById('setupTotal').textContent = total + ' ' + t('cardsInDeck');
 }
 
+// Augmente ou diminue le nombre d'exemplaires d'une carte.
 function change(i, d) { counts[i] = Math.max(0, counts[i] + d); renderSetup(); }
 
+// Tire au hasard un événement parmi ceux activés.
 function drawEvent() {
   const picked = [];
   if (eventsOpen) {
@@ -221,6 +243,7 @@ function drawEvent() {
   drawnEvent = picked.length ? picked[Math.floor(Math.random() * picked.length)] : null;
 }
 
+// Affiche l'événement tiré au début de la partie.
 function renderDrawnEvent() {
   const box = document.getElementById('drawnEvent');
   if (drawnEvent == null || !EVENTS[drawnEvent]) {
@@ -236,6 +259,7 @@ function renderDrawnEvent() {
     '<p><b>' + t('effect') + '</b> ' + r.rule + '</p>';
 }
 
+// Lance la partie à partir de la composition choisie.
 function startGame() {
   if (!eventsOpen) clearEvents();
   if (counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0) === 0) { alert(t('needCard')); return false; }
@@ -256,6 +280,7 @@ function startGame() {
   return true;
 }
 
+// Dessine les cartes encore en jeu.
 function renderGame() {
   renderDrawnEvent();
   const list = document.getElementById('gameList');
@@ -282,14 +307,17 @@ function renderGame() {
   document.getElementById('gameTotal').textContent = total + ' ' + t('cardsStill');
 }
 
+// Met à jour le nombre restant d'une carte pendant la partie.
 function play(i, d) { left[i] = Math.min(counts[i], Math.max(0, left[i] + d)); save(); publishGameLink(); writeGame(); renderGame(); }
 
+// Construit le bloc de règle d'une carte.
 function rulesCard(r, extra) {
   const card = locCard(r);
   return '<div class="rules">' + imgHtml(r) +
     '<div class="rules-text"><b>' + r.v + ' · ' + card.name + '</b>' + (extra || '') + '<br>' + card.rule + '</div></div>';
 }
 
+// Affiche les règles de la partie en cours.
 function renderGameRulesPage() {
   const all = document.getElementById('showAllCharacters').checked;
   const base = ROLES.map((r, i) => all || counts[i] > 0 ? rulesCard(r) : '').join('');
@@ -299,6 +327,7 @@ function renderGameRulesPage() {
     (ext ? '<h3 class="rules-section">' + t('expansion') + '</h3>' + ext : '');
 }
 
+// Ouvre les règles des personnages depuis l'accueil ou la partie.
 function showRules(from) {
   backTo = from;
   if (from === 'game') {
@@ -317,16 +346,20 @@ function showRules(from) {
   show('rulesPage');
 }
 
+// Enregistre la partie en cours dans le navigateur.
 function save() { localStorage.setItem('loveletter', JSON.stringify({ counts, left, drawnEvent, gameId })); }
 
+// Crée un identifiant unique pour une partie partagée.
 function newGameId() {
   return 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
+// Rassemble l'état de la partie pour le lien et Firestore.
 function gameState() {
   return { id: gameId, counts, left, drawnEvent };
 }
 
+// Écrit l'état de la partie dans Firestore.
 function writeGame() {
   if (!gameId || applyingRemote) return Promise.resolve();
   return authReady.then(() => {
@@ -338,6 +371,7 @@ function writeGame() {
   }).catch(() => showToast(t('writeFail')));
 }
 
+// Applique un état reçu depuis Firestore.
 function applyRemoteState(data) {
   if (!data || !Array.isArray(data.counts) || !Array.isArray(data.left)) return;
   const nextCounts = padCounts(data.counts);
@@ -355,10 +389,12 @@ function applyRemoteState(data) {
   applyingRemote = false;
 }
 
+// Arrête l'écoute de la partie partagée.
 function stopGameListen() {
   if (stopListen) { stopListen(); stopListen = null; }
 }
 
+// Écoute les mises à jour de la partie partagée.
 function listenGame() {
   stopGameListen();
   if (!gameId) return;
@@ -371,6 +407,7 @@ function listenGame() {
   }, () => showToast(t('syncFail')));
 }
 
+// Crée le document Firestore de la partie s'il n'existe pas.
 function ensureGameDoc() {
   if (!gameId) return Promise.resolve();
   return db.collection('parties').doc(gameId).get().then(doc => {
@@ -380,10 +417,12 @@ function ensureGameDoc() {
 
 let toastTimer = null;
 
+// Protège un texte avant de l'insérer dans la page.
 function escapeHtml(text) {
   return String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
 
+// Nettoie la liste des joueurs lue dans Firestore.
 function normalizePlayers(list) {
   const seen = {};
   const out = [];
@@ -399,10 +438,12 @@ function normalizePlayers(list) {
   return out;
 }
 
+// Retourne la référence Firestore du classement.
 function playersRef() {
   return db.collection('parties').doc('joueurs');
 }
 
+// Remplace d'anciens scores de démonstration par des scores à zéro.
 function applyDemoScores(players) {
   let changed = false;
   players.forEach(player => {
@@ -416,6 +457,7 @@ function applyDemoScores(players) {
   return changed;
 }
 
+// Lit les joueurs et leurs scores.
 function loadPlayers() {
   if (!db) return Promise.resolve(DEFAULT_PLAYERS.map(player => ({ nom: player.nom, score: player.score })));
   return authReady.then(() => playersRef().get()).then(doc => {
@@ -428,11 +470,13 @@ function loadPlayers() {
   }).catch(() => DEFAULT_PLAYERS.map(player => ({ nom: player.nom, score: player.score })));
 }
 
+// Enregistre les joueurs et leurs scores.
 function savePlayers(players) {
   if (!db) return Promise.reject(new Error('Firestore indisponible'));
   return authReady.then(() => playersRef().set({ joueurs: normalizePlayers(players), updatedAt: Date.now() }));
 }
 
+// Remplit la liste des joueurs pour annoncer un vainqueur.
 function fillWinnerSelect(players, selected) {
   const select = document.getElementById('winnerSelect');
   if (!select) return;
@@ -444,6 +488,7 @@ function fillWinnerSelect(players, selected) {
   onWinnerSelect();
 }
 
+// Dessine le tableau du classement.
 function paintRanking(players) {
   const body = document.getElementById('rankingBody');
   if (!body) return;
@@ -458,11 +503,13 @@ function paintRanking(players) {
   }).join('');
 }
 
+// Charge puis affiche le classement.
 function renderRanking() {
   if (!document.getElementById('rankingBody')) return;
   loadPlayers().then(paintRanking);
 }
 
+// Écoute le classement en direct.
 function listenRanking() {
   if (!document.getElementById('rankingBody')) return;
   if (!db) {
@@ -485,6 +532,7 @@ function listenRanking() {
   }).catch(() => renderRanking());
 }
 
+// Ouvre la fenêtre d'annonce du vainqueur.
 function openWinner() {
   selectedWinner = null;
   const box = document.getElementById('winnerNewBox');
@@ -495,6 +543,7 @@ function openWinner() {
   loadPlayers().then(players => fillWinnerSelect(players));
 }
 
+// Affiche le champ de nouveau nom si besoin.
 function onWinnerSelect() {
   const select = document.getElementById('winnerSelect');
   const box = document.getElementById('winnerNewBox');
@@ -506,6 +555,7 @@ function onWinnerSelect() {
   if (adding && input) input.focus();
 }
 
+// Ajoute un nouveau joueur au classement.
 function addWinnerName() {
   const input = document.getElementById('winnerNewName');
   const nom = input ? input.value.trim() : '';
@@ -529,11 +579,13 @@ function addWinnerName() {
   }).catch(() => showToast(t('addNameFail')));
 }
 
+// Ferme la fenêtre du vainqueur.
 function closeWinner() {
   const popup = document.getElementById('winnerPopup');
   if (popup) popup.classList.add('hidden');
 }
 
+// Enregistre le vainqueur et augmente son score.
 function confirmWinner() {
   const select = document.getElementById('winnerSelect');
   if (select && select.value && select.value !== ADD_PLAYER) selectedWinner = select.value;
@@ -556,6 +608,7 @@ function confirmWinner() {
   }).catch(() => showToast(t('scoreFail')));
 }
 
+// Affiche un message court en haut de l'écran.
 function showToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -564,33 +617,40 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.add('hidden'), 5000);
 }
 
+// Encode l'état de la partie pour le lien de partage.
 function encodeGame() {
   return btoa(unescape(encodeURIComponent(JSON.stringify(gameState()))));
 }
 
+// Décode un lien de partie.
 function decodeGame(raw) {
   const data = JSON.parse(decodeURIComponent(escape(atob(raw))));
   if (!data || !Array.isArray(data.counts) || !Array.isArray(data.left)) return null;
   return data;
 }
 
+// Construit le lien de la partie en cours.
 function gameLink() {
   return location.origin + location.pathname + '#partie=' + encodeGame();
 }
 
+// Met à jour l'adresse de la page avec le lien de partie.
 function publishGameLink() {
   history.replaceState(null, '', gameLink());
 }
 
+// Affiche la fenêtre du lien à copier.
 function showShare() {
   document.getElementById('shareLink').value = gameLink();
   document.getElementById('sharePopup').classList.remove('hidden');
 }
 
+// Ferme la fenêtre de partage.
 function closeShare() {
   document.getElementById('sharePopup').classList.add('hidden');
 }
 
+// Copie un texte quand le presse-papiers moderne n'est pas disponible.
 function fallbackCopy(text) {
   const input = document.createElement('textarea');
   input.value = text;
@@ -608,6 +668,7 @@ function fallbackCopy(text) {
   return ok;
 }
 
+// Copie un texte dans le presse-papiers.
 function copyText(text) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
@@ -615,11 +676,13 @@ function copyText(text) {
   return Promise.resolve(fallbackCopy(text));
 }
 
+// Copie le lien affiché dans la fenêtre de partage.
 function copyShareLink() {
   const link = document.getElementById('shareLink').value || gameLink();
   copyText(link).then(ok => showToast(ok ? t('linkCopied') : link));
 }
 
+// Démarre le partage et copie le lien de la partie.
 function copyLink() {
   if (current === 'setup' && !startGame()) return;
   else if (current === 'game') publishGameLink();
@@ -627,6 +690,7 @@ function copyLink() {
   copyText(link).then(ok => showToast(ok ? t('linkCopied') : link));
 }
 
+// Ouvre une partie à partir d'un lien reçu.
 function applySharedGame(raw) {
   try {
     const text = String(raw || '').trim();
@@ -650,16 +714,19 @@ function applySharedGame(raw) {
   }
 }
 
+// Rejoint la partie collée dans le champ de lien.
 function joinGame() {
   if (!applySharedGame(document.getElementById('joinInput').value)) showToast(t('badLink'));
 }
 
+// Ouvre la partie si l'adresse contient un lien de partage.
 function openSharedGame() {
   if (location.hash.indexOf('#partie=') === 0) applySharedGame(location.href);
 }
 
 window.addEventListener('hashchange', openSharedGame);
 
+// Revient en arrière après un geste de balayage.
 function swipeBack() {
   if (!document.getElementById('home')) {
     location.href = 'index.html';
@@ -678,10 +745,12 @@ function swipeBack() {
 
 let gesture = null;
 
+// Indique si la page est déjà tout en haut.
 function pageAtTop() {
   return (window.scrollY || document.documentElement.scrollTop || 0) <= 0;
 }
 
+// Affiche ou masque l'indication de tirer pour actualiser.
 function setPullHint(on, ready) {
   const hint = document.getElementById('pullHint');
   if (!hint) return;
@@ -737,6 +806,7 @@ let eventTipHold = null;
 let eventTipShown = false;
 let eventTipSuppressClick = false;
 
+// Masque l'infobulle.
 function hideEventTip() {
   const tip = document.getElementById('eventTip');
   if (tip) {
@@ -746,6 +816,7 @@ function hideEventTip() {
   eventTipShown = false;
 }
 
+// Annule l'appui long en cours.
 function cancelEventTipHold() {
   clearTimeout(eventTipTimer);
   eventTipTimer = null;
@@ -753,6 +824,7 @@ function cancelEventTipHold() {
   hideEventTip();
 }
 
+// Place l'infobulle au-dessus de la carte.
 function placeEventTip(anchor) {
   const tip = document.getElementById('eventTip');
   const rect = anchor.getBoundingClientRect();
@@ -768,6 +840,7 @@ function placeEventTip(anchor) {
   tip.style.top = top + 'px';
 }
 
+// Affiche la description et l'effet d'un événement.
 function showEventTip(index, anchor) {
   const event = locCard(EVENTS[index - EVENT_START]);
   if (!event) return;
@@ -778,6 +851,7 @@ function showEventTip(index, anchor) {
   placeEventTip(anchor);
 }
 
+// Affiche la règle d'un personnage.
 function showRoleTip(index, anchor) {
   const role = locCard(ALL[index]);
   if (!role || index >= EVENT_START || !role.rule) return;
@@ -787,10 +861,12 @@ function showRoleTip(index, anchor) {
   placeEventTip(anchor);
 }
 
+// Retrouve la ligne d'événement sous le doigt.
 function eventHoldRow(target) {
   return target && target.closest ? target.closest('#eventsSetup .role') : null;
 }
 
+// Retrouve la ligne de personnage sous le doigt.
 function roleHoldRow(target) {
   if (!target || !target.closest) return null;
   if (current !== 'setup' && current !== 'game') return null;
@@ -799,10 +875,12 @@ function roleHoldRow(target) {
   return row;
 }
 
+// Choisit la ligne concernée par l'appui long.
 function tipHoldRow(target) {
   return eventHoldRow(target) || roleHoldRow(target);
 }
 
+// Démarre le délai d'appui long.
 function beginEventHold(id, x, y, target) {
   const eventRow = eventHoldRow(target);
   if (eventRow && current === 'setup') {
@@ -826,6 +904,7 @@ function beginEventHold(id, x, y, target) {
   }, 250);
 }
 
+// Annule l'appui long si le doigt bouge trop.
 function moveEventHold(id, x, y) {
   if (!eventTipHold || eventTipHold.id !== id) return;
   if (Math.hypot(x - eventTipHold.x, y - eventTipHold.y) > 10) {
@@ -835,6 +914,7 @@ function moveEventHold(id, x, y) {
   }
 }
 
+// Termine l'appui long et masque l'infobulle.
 function endEventHold(id) {
   if (!eventTipHold || (id != null && eventTipHold.id !== id)) return;
   const shown = eventTipShown;
@@ -893,15 +973,18 @@ if (document.getElementById('home')) {
   if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; gameId = s.gameId || null; }
   openSharedGame();
 }
+// Autorise l'actualisation par geste seulement sur mobile.
 function rankingPullEnabled() {
   return !!document.getElementById('rankingBody') && window.matchMedia('(max-width: 700px)').matches && (navigator.maxTouchPoints > 0 || 'ontouchstart' in window);
 }
 
+// Affiche ou masque l'indicateur d'actualisation du classement.
 function setRankRefresh(on) {
   const box = document.getElementById('rankRefresh');
   if (box) box.classList.toggle('hidden', !on);
 }
 
+// Relit le classement après le geste mobile.
 function refreshRankingFromPull() {
   if (!document.getElementById('rankingBody')) return Promise.resolve();
   setRankRefresh(true);
@@ -917,6 +1000,7 @@ function refreshRankingFromPull() {
 let rankPull = null;
 let rankRefreshing = false;
 
+// Gestes mobiles du classement : tirer vers le bas pour relire les scores.
 document.addEventListener('touchstart', e => {
   if (!rankingPullEnabled() || rankRefreshing || e.touches.length !== 1) { rankPull = null; return; }
   const t = e.touches[0];
@@ -959,6 +1043,7 @@ document.addEventListener('touchcancel', () => {
 
 if (document.getElementById('rankingBody')) listenRanking();
 
+// Quand la langue change, les écrans déjà affichés sont redessinés.
 window.addEventListener('loveletter-lang', () => {
   const setupList = document.getElementById('setupList');
   if (setupList && setupList.dataset.ready) {

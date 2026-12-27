@@ -1,5 +1,8 @@
+// Traduction de l'interface et des cartes.
+// La langue choisie est mémorisée dans le navigateur.
 const LANG_KEY = 'loveletter-lang';
 
+// Textes de l'interface, en français et en anglais.
 const UI = {
   fr: {
     titleApp: 'Compteur Love Letter',
@@ -157,6 +160,7 @@ const UI = {
   }
 };
 
+// Noms, descriptions et règles des cartes en anglais, indexés par le nom français.
 const CARD_EN = {
   Espionne: { name: 'Spy', rule: 'No active effect. If you are the only player still in the round who played or discarded a Spy, you gain 1 Favor token.' },
   Garde: { name: 'Guard', rule: 'Choose another player and name a character other than the Guard. If they have that card in hand, they leave the round.' },
@@ -204,22 +208,26 @@ const CARD_EN = {
   'Disgrâce Royale': { name: 'Royal Disgrace', desc: 'At court, favors can be as fleeting as they are cruel. A victorious suitor may prefer to see a rival lose their privileges rather than increase their own.', rule: 'At the end of the round, the winner may choose to give up their favor token in order to discard all favor tokens of another player.' }
 };
 
+// Lit la langue enregistrée. Le français reste la langue par défaut.
 function getLang() {
   const saved = localStorage.getItem(LANG_KEY);
   return saved === 'en' ? 'en' : 'fr';
 }
 
+// Retourne le texte traduit d'une clé d'interface.
 function t(key) {
   const pack = UI[getLang()] || UI.fr;
   return pack[key] || UI.fr[key] || key;
 }
 
+// Retourne la carte en anglais si la langue active est l'anglais.
 function locCard(card) {
   if (!card || getLang() !== 'en') return card;
   const en = CARD_EN[card.name];
   return en ? Object.assign({}, card, en) : card;
 }
 
+// Applique la langue active à tous les textes marqués dans la page.
 function applyI18n() {
   const lang = getLang();
   document.documentElement.lang = lang;
@@ -238,12 +246,14 @@ function applyI18n() {
   if (select) select.value = lang;
 }
 
+// Enregistre la langue choisie et rafraîchit les textes.
 function setLanguage(lang) {
   localStorage.setItem(LANG_KEY, lang === 'en' ? 'en' : 'fr');
   applyI18n();
   window.dispatchEvent(new Event('loveletter-lang'));
 }
 
+// Relie le menu de langue de la page Paramètres.
 function bindLanguageSelect() {
   applyI18n();
   const select = document.getElementById('langSelect');

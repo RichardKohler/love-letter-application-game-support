@@ -1,17 +1,22 @@
+/* Feuille de style commune à toutes les pages. */
+
+/* Polices : chiffres en Georgia, texte d'interface en IM Fell English. */
 * { box-sizing: border-box; }
   @font-face { font-family: "SiteDigits"; src: local("Georgia"), local("Times New Roman"); font-weight: 400; font-style: normal; unicode-range: U+0030-0039; }
   @font-face { font-family: "SiteDigits"; src: local("Georgia Bold"), local("Georgia-Bold"), local("Times New Roman Bold"); font-weight: 700; font-style: normal; unicode-range: U+0030-0039; }
   @font-face { font-family: "SiteDigits"; src: local("Georgia Italic"), local("Georgia-Italic"), local("Times New Roman Italic"); font-weight: 400; font-style: italic; unicode-range: U+0030-0039; }
   @font-face { font-family: "SiteDigits"; src: local("Georgia Bold Italic"), local("Georgia-BoldItalic"), local("Times New Roman Bold Italic"); font-weight: 700; font-style: italic; unicode-range: U+0030-0039; }
   body { margin: 0; font-family: "SiteDigits", "IM Fell English", Georgia, serif; background: #f3e6c8; color: #3b1d1d; }
-  body.home-screen { font-family: "SiteDigits", "IM Fell English", Georgia, serif; background-color: #f3e6c8; background-image: url("assets/fond-ecran-accueil/Background image.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
+  /* Accueil : fond ordinateur et typographie de la page d'entrée. */
+  body.home-screen { font-family: "SiteDigits", "IM Fell English", Georgia, serif; background-color: #f3e6c8; background-image: url("../assets/fond-ecran-accueil/Background image.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
   .num { font-family: Georgia, "Times New Roman", serif; }
   body.home-screen .home-footer { font-family: Georgia, serif; }
   .home-pair { display: contents; }
+  /* Responsive mobile : fond téléphone, contraste et rangée d'icônes. */
   @media (max-width: 700px) {
     html, body.home-screen { min-height: 100%; min-height: 100dvh; min-height: -webkit-fill-available; }
     body.home-screen { background-color: transparent; background-image: none; }
-    body.home-screen::before { content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; background-image: url("assets/fond-ecran-accueil/Background phone 2.jpg"); background-size: cover; background-position: center top; background-repeat: no-repeat; pointer-events: none; }
+    body.home-screen::before { content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; background-image: url("../assets/fond-ecran-accueil/Background phone 2.jpg"); background-size: cover; background-position: center top; background-repeat: no-repeat; pointer-events: none; }
     body.home-screen main { position: relative; z-index: 1; padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
     body.home-screen h1,
     body.home-screen .home-extension,
@@ -26,6 +31,7 @@
   }
   main { max-width: 640px; margin: 0 auto; padding: 16px; }
   #home:not(.hidden) { min-height: calc(100dvh - 140px); display: flex; flex-direction: column; justify-content: center; }
+  /* Responsive ordinateur : fond cover, titre et boutons placés à gauche. */
   @media (min-width: 701px) {
     body.home-screen { background-size: cover; background-position: center center; }
     body.home-screen main { max-width: none; width: 100%; margin: 0; }
@@ -58,6 +64,7 @@
   .subtitle { text-align: center; color: #7a1f3d; font-size: 0.95rem; margin: 4px 0 12px; }
   body.home-screen h1 { font-size: 40px; }
   body.home-screen .subtitle { font-size: 19px; }
+  /* Boutons : style commun, puis variantes de l'accueil et des pages internes. */
   button, a.big { cursor: pointer; border: none; border-radius: 10px; appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; justify-content: center; margin: 0; line-height: 1; text-align: center; touch-action: manipulation; text-decoration: none; }
   button { font: inherit; padding: 0; }
   a.big { font-size: 1.1rem; padding: 16px; line-height: normal; }
@@ -152,6 +159,7 @@
   #eventsSetup .role,
   #setupList .role,
   #gameList .role { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  /* Infobulles des événements et des cartes de rôle, affichées après un appui long. */
   .event-tip { position: fixed; z-index: 50; max-width: min(375px, calc(100vw - 24px)); background: #fff8e6; color: #3b1d1d; border: 1px solid #7a1f3d; border-radius: 10px; padding: 10px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.28); font-size: calc(0.95rem + 2px); line-height: 1.35; pointer-events: none; }
   .event-tip b { color: #7a1f3d; }
   .event-tip p { margin: 6px 0 0; }
