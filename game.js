@@ -45,7 +45,7 @@ const EXT_V2 = [
   { v: 0, name: 'Trésorier', qty: 1, image: 'assets/portraits/Tresorier.png', rule: "Lors du dénouement final, si vous avez le plus grand nombre d'occurrences d'une même valeur parmi vos cartes jouées, gagnez 1 pion Faveur." }
 ];
 const EVENTS = [
-  { v: 0, name: 'Décret Royal', image: 'assets/evenements/DecretRoyal.jpg', desc: "", rule: "Round appliquant les règles classiques." },
+  { v: 0, name: 'Décret Royal', image: 'assets/evenements/DecretRoyal.jpg', desc: "Le souverain impose son autorité.", rule: "Round appliquant les règles classiques." },
   { v: 1, name: 'Carnaval des Masques', image: 'assets/evenements/CarnavalDesMasques.jpg', desc: "Au carnaval, les apparences sont trompeuses. Les plus modestes peuvent parfois devenir les grands vainqueurs.", rule: "À la fin du round, le joueur possédant la carte de plus faible valeur remporte le jeton, au lieu du joueur possédant la carte de plus forte valeur." },
   { v: 2, name: 'Le Grand Tournoi', image: 'assets/evenements/GrandTournoi.jpg', desc: "Les prétendants rivalisent pour démontrer leur prestige et leur valeur auprès de la cour.", rule: "À la fin du round, chaque joueur encore en jeu additionne les valeurs de ses trois dernières cartes jouées. Le joueur ayant le total le plus élevé remporte le jeton." },
   { v: 3, name: 'La Chasse aux Nobles', image: 'assets/evenements/ChasseAuxNobles.jpg', desc: "Le roi souhaite faire tomber les plus puissants de son royaume. Nul ne peut prétendre au trône sans prendre de risques.", rule: "À la fin du round, le joueur possédant la carte de plus forte valeur est éliminé de la course à la victoire. Le joueur ayant la deuxième plus forte valeur remporte le jeton." },
@@ -87,6 +87,7 @@ function show(id) {
   ['home','setup','game','join','rulesPage','gameRulesPage'].forEach(s => document.getElementById(s).classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
   document.getElementById('backBtn').classList.toggle('hidden', id === 'home');
+  document.body.classList.toggle('home-screen', id === 'home');
   document.getElementById('byline').classList.remove('hidden');
   if (id !== 'setup') cancelEventTipHold();
   if (id === 'setup') renderSetup();

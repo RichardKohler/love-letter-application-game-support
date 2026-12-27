@@ -1,5 +1,13 @@
 * { box-sizing: border-box; }
   body { margin: 0; font-family: Georgia, serif; background: #f3e6c8; color: #3b1d1d; }
+  body.home-screen { background-color: #f3e6c8; background-image: url("assets/fond-ecran-accueil/Background image.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
+  @media (max-width: 700px) {
+    body.home-screen { background-image: url("assets/fond-ecran-accueil/Background phone.png"); background-position: center; }
+    body.home-screen h1,
+    body.home-screen .subtitle { text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
+    body.home-screen .home-footer { color: #fff8e6; background: linear-gradient(to top, rgba(59, 29, 29, 0.72), rgba(59, 29, 29, 0)); text-shadow: 0 1px 2px rgba(59, 29, 29, 0.8); }
+    body.home-screen #home:not(.hidden) { justify-content: flex-end; padding-bottom: 52px; }
+  }
   main { max-width: 640px; margin: 0 auto; padding: 16px; }
   #home:not(.hidden) { min-height: calc(100dvh - 140px); display: flex; flex-direction: column; justify-content: center; }
   .home-footer { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; align-items: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); color: #7a1f3d; font-size: 0.95rem; pointer-events: none; }
@@ -7,6 +15,8 @@
   .back-arrow svg { width: 22px; height: 22px; display: block; }
   h1 { text-align: center; color: #7a1f3d; margin-bottom: 0; }
   .subtitle { text-align: center; color: #7a1f3d; font-size: 0.95rem; margin: 4px 0 12px; }
+  body.home-screen h1 { font-size: 40px; }
+  body.home-screen .subtitle { font-size: 19px; }
   button { font: inherit; cursor: pointer; border: none; border-radius: 10px; appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; justify-content: center; padding: 0; margin: 0; line-height: 1; text-align: center; touch-action: manipulation; }
   .big { display: flex; width: 100%; padding: 16px; margin: 12px 0; background: #7a1f3d; color: #fff; font-size: 1.1rem; }
   .ghost { background: #e2cf9f; color: #3b1d1d; }
