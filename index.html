@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Compteur Love Letter</title>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#7a1f3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Love Letter">
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Georgia, serif; background: #f3e6c8; color: #3b1d1d; }
@@ -24,8 +30,10 @@
   .ctrl button { width: 40px; height: 40px; padding: 0; background: #7a1f3d; color: #fff; font-size: 1.4rem; line-height: 1; }
   .ctrl span { min-width: 28px; text-align: center; font-size: 1.3rem; }
   .total { text-align: center; font-size: 1.1rem; margin: 8px 0; }
-  .rules { background: #fff8e6; border-radius: 12px; padding: 12px; margin: 8px 0; }
+  .rules { background: #fff8e6; border-radius: 12px; padding: 12px; margin: 8px 0; display: flex; gap: 12px; align-items: flex-start; }
   .rules b { color: #7a1f3d; }
+  .rules-text { flex: 1; }
+  .rules-section { margin: 16px 0 8px; color: #7a1f3d; }
   .hidden { display: none; }
   .bar { display: flex; gap: 8px; }
   .bar button { flex: 1; padding: 12px; background: #e2cf9f; }
@@ -89,6 +97,29 @@ const ROLES = [
   { v: 7, name: 'Roi', color: '#8a3c3c', image: 'Roi.png', rule: "Choisissez un autre joueur et échangez vos mains." },
   { v: 8, name: 'Comtesse', color: '#a0407a', image: 'Comtesse.png', rule: "Sans effet quand elle est jouée. Si l'autre carte de votre main est le Roi ou un Prince, vous devez jouer la Comtesse." },
   { v: 9, name: 'Princesse', color: '#7a1f3d', image: 'Princesse.png', rule: "Si vous la jouez ou la défaussez, vous quittez la manche." }
+];
+const EXT_V2 = [
+  { v: 6, name: 'Impératrice', qty: 1, image: 'Imperatrice.png', rule: "Ciblez 2 joueurs. Leur prochaine carte jouée doit avoir une valeur différente de celles déjà posées devant eux, sinon ils sont éliminés." },
+  { v: 6, name: 'Cardinal', qty: 1, image: 'Cardinal.png', rule: "Si cette carte est dans votre pile de défausse, ajoutez +1 à la valeur de votre carte en main lors du dénouement final." },
+  { v: 5, name: 'Intendante', qty: 1, image: 'Intendante.png', rule: "Regardez secrètement une carte d'un joueur. Répétez l'action pour chaque pion Faveur que vous possédez." },
+  { v: 5, name: 'Régent', qty: 1, image: 'Regent.png', rule: "Chaque joueur doit jouer une carte supérieure à celle du joueur précédent. S'il ne peut pas, il est éliminé et l'effet s'arrête. Lors de cet effet, le Régent vaut 0." },
+  { v: 5, name: 'Inquisiteur', qty: 1, image: 'Inquisiteur.png', rule: "Choisissez un joueur. Au prochain tour, il doit jouer sa carte de valeur la plus haute." },
+  { v: 4, name: 'Courtisane', qty: 2, image: 'Courtisane.png', rule: "Tant qu'aucune carte de valeur supérieure à 4 n'est jouée ou défaussée, vous êtes immunisé contre les effets des cartes des autres joueurs." },
+  { v: 4, name: 'Chevalier', qty: 2, image: 'Chevalier.png', rule: "Jusqu'à votre prochain tour, tout joueur qui vous cible doit vous révéler sa carte." },
+  { v: 3, name: 'Duc', qty: 1, image: 'Duc.png', rule: "Pour chaque joueur éliminé, la valeur de la carte augmente de 1." },
+  { v: 3, name: 'Mousquetaire', qty: 3, image: 'Mousquetaire.png', rule: "Rejouez le pouvoir d'une carte déjà jouée par un joueur ayant posé un Mousquetaire." },
+  { v: 3, name: 'Baronne', qty: 1, image: 'Baronne.png', rule: "Si un Baron vous cible et que vous avez cette carte en main, vous gagnez automatiquement le duel." },
+  { v: 3, name: 'Duelliste', qty: 1, image: 'Duelliste.png', rule: "Choisissez un joueur. Si l'une de vos cartes jouées a la même valeur que sa carte en main, il est éliminé. Sinon, vous êtes éliminé." },
+  { v: 2, name: 'Oracle', qty: 2, image: 'Oracle.png', rule: "Regardez la carte du dessus de la pioche et décidez de la remettre ou non sous la pioche." },
+  { v: 2, name: 'Ménestrelle', qty: 2, image: 'Menestrelle.png', rule: "Choisissez un joueur. Il doit révéler si sa carte est un personnage féminin ou masculin." },
+  { v: 2, name: 'Conspirateur', qty: 2, image: 'Conspirateur.png', rule: "Choisissez un autre joueur. Si la prochaine carte jouée cible un joueur, elle doit cibler celui que vous avez désigné." },
+  { v: 1, name: 'Assassin', qty: 1, image: 'Assassin.png', rule: "Si vous n'avez pas joué de Garde, éliminez les joueurs dont la carte en main égale le nombre de vos cartes jouées. Sinon, jouez cette carte comme un Garde." },
+  { v: 1, name: 'Pénitent', qty: 1, image: 'Penitent.png', rule: "Se joue comme un Garde. Jusqu'à votre prochain tour, vous êtes immunisé contre les effets des cartes des joueurs ayant plus de pions Faveur que vous." },
+  { v: 1, name: 'Corsaire', qty: 1, image: 'Corsaire.png', rule: "Se joue comme un Garde. De plus, choisissez une des cartes jouées par votre cible, placez-la dans la pioche, puis mélangez la pioche." },
+  { v: 1, name: 'Capitaine', qty: 1, image: 'Capitaine.png', rule: "Se joue comme un Garde. Si votre première tentative échoue, vous pouvez cibler un autre joueur et un autre rôle." },
+  { v: 0, name: 'Bouffon', qty: 1, image: 'Bouffon.png', rule: "Choisissez un joueur. Si ce joueur gagne la manche et que vous n'êtes pas éliminé, gagnez aussi un pion Faveur." },
+  { v: 0, name: 'Voleuse', qty: 1, image: 'Voleuse.png', rule: "Si aucun Garde n'a été joué ce tour, nommez un joueur et un rôle. Si votre choix est juste, prenez-lui un pion Faveur. Retirez-vous du round." },
+  { v: 0, name: 'Trésorier', qty: 1, image: 'Tresorier.png', rule: "Lors du dénouement final, si vous avez le plus grand nombre d'occurrences d'une même valeur parmi vos cartes jouées, gagnez 1 pion Faveur." }
 ];
 // Pour mettre une vraie image : ajouter image: 'garde.jpg' dans le rôle.
 
@@ -175,11 +206,18 @@ function renderGame() {
 
 function play(i, d) { left[i] = Math.min(counts[i], Math.max(0, left[i] + d)); save(); renderGame(); }
 
+function rulesCard(r, extra) {
+  return '<div class="rules">' + imgHtml(r) +
+    '<div class="rules-text"><b>' + r.v + ' · ' + r.name + '</b>' + (extra || '') + '<br>' + r.rule + '</div></div>';
+}
+
 function showRules(from) {
   backTo = from;
-  document.getElementById('rulesList').innerHTML = ROLES.slice().reverse().map(r =>
-    '<div class="rules"><b>' + r.v + ' · ' + r.name + '</b><br>' + r.rule + '</div>'
-  ).join('');
+  const base = ROLES.slice().reverse().map(r => rulesCard(r)).join('');
+  const ext = EXT_V2.map(r => rulesCard(r, ' · x' + r.qty)).join('');
+  document.getElementById('rulesList').innerHTML =
+    '<h3 class="rules-section">Jeu de base</h3>' + base +
+    '<h3 class="rules-section">Extension V2</h3>' + ext;
   show('rulesPage');
 }
 
