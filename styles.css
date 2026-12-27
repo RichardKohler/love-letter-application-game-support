@@ -12,7 +12,7 @@
     body.home-screen .home-extension,
     body.home-screen .subtitle { text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
     body.home-screen .home-footer { color: #fff8e6; background: linear-gradient(to top, rgba(59, 29, 29, 0.72), rgba(59, 29, 29, 0)); text-shadow: 0 1px 2px rgba(59, 29, 29, 0.8); }
-    body.home-screen #home:not(.hidden) { justify-content: flex-end; padding-bottom: 46px; margin-top: 0; transform: none; }
+    body.home-screen #home:not(.hidden) { justify-content: flex-end; padding-bottom: 56px; margin-top: 0; transform: none; }
     .home-pair { display: flex; gap: 8px; width: 100%; }
     .home-pair .big { width: 33.333%; flex: 1 1 33.333%; margin: 8px 0; }
     #home a[href="patch-notes.html"] { order: 1; }
