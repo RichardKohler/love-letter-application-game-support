@@ -1,8 +1,7 @@
 * { box-sizing: border-box; }
   body { margin: 0; font-family: "IM Fell English", Georgia, serif; background: #f3e6c8; color: #3b1d1d; }
   body.home-screen { font-family: "IM Fell English", Georgia, serif; background-color: #f3e6c8; background-image: url("assets/fond-ecran-accueil/Background image.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
-  body.home-screen .home-footer,
-  body.home-screen #home a[href="patch-notes.html"] { font-family: Georgia, serif; }
+  body.home-screen .home-footer { font-family: Georgia, serif; }
   .home-pair { display: contents; }
   @media (max-width: 700px) {
     html, body.home-screen { min-height: 100%; min-height: 100dvh; min-height: -webkit-fill-available; }
@@ -13,9 +12,12 @@
     body.home-screen .home-extension,
     body.home-screen .subtitle { text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
     body.home-screen .home-footer { color: #fff8e6; background: linear-gradient(to top, rgba(59, 29, 29, 0.72), rgba(59, 29, 29, 0)); text-shadow: 0 1px 2px rgba(59, 29, 29, 0.8); }
-    body.home-screen #home:not(.hidden) { justify-content: flex-end; padding-bottom: 22px; margin-top: 0; transform: none; }
+    body.home-screen #home:not(.hidden) { justify-content: flex-end; padding-bottom: 36px; margin-top: 0; transform: none; }
     .home-pair { display: flex; gap: 8px; width: 100%; }
-    .home-pair .big { width: 50%; flex: 1 1 50%; margin: 8px 0; }
+    .home-pair .big { width: 33.333%; flex: 1 1 33.333%; margin: 8px 0; }
+    #home a[href="patch-notes.html"] { order: 1; }
+    #home a[href="classement.html"] { order: 2; }
+    #home .home-rules { order: 3; height: 52px; padding-top: 6px; padding-bottom: 6px; }
   }
   main { max-width: 640px; margin: 0 auto; padding: 16px; }
   #home:not(.hidden) { min-height: calc(100dvh - 140px); display: flex; flex-direction: column; justify-content: center; }
@@ -53,6 +55,24 @@
   #home a[href="patch-notes.html"] { gap: 0; height: 52px; padding-top: 6px; padding-bottom: 6px; }
   #home a[href="classement.html"] { overflow: visible; padding-top: 0; padding-bottom: 0; }
   .btn-home-icon { display: block; height: 40px; width: auto; max-width: 100%; object-fit: contain; }
+  .home-rules-icon { display: none; }
+  .home-icon-label,
+  .home-rules-label { display: none; }
+  @media (min-width: 701px) {
+    .home-rules-icon { display: block; height: 40px; order: 2; }
+    .home-icon-label,
+    .home-rules-label { display: block; order: 1; font-family: "IM Fell English", Georgia, serif; font-size: 19.6px; line-height: 1.1; }
+    #home a[href="classement.html"] .btn-home-icon,
+    #home a[href="patch-notes.html"] .btn-home-icon { order: 2; }
+    #home .home-rules,
+    #home a[href="classement.html"],
+    #home a[href="patch-notes.html"] { flex-direction: row; align-items: center; justify-content: center; gap: 10px; height: auto; padding-top: 8px; padding-bottom: 8px; overflow: visible; }
+  }
+  @media (max-width: 700px) {
+    .home-rules-label,
+    .home-icon-label { display: none; }
+    .home-rules-icon { display: block; }
+  }
   #home a[href="classement.html"] .btn-home-icon { height: 58px; }
   .ghost { background: #e2cf9f; color: #3b1d1d; }
   .ranking { width: 100%; border-collapse: collapse; background: #fff8e6; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.2); margin: 12px 0 16px; }
