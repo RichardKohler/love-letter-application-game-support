@@ -95,6 +95,7 @@
     <h2>Cartes encore en jeu</h2>
     <div class="total" id="gameTotal"></div>
     <div id="gameList"></div>
+    <button class="big" type="button" onclick="refreshFromLink()">Actualiser</button>
     <div class="bar">
       <button onclick="copyLink()">Copier le lien</button>
       <button onclick="showRules('game')">Règles</button>
@@ -325,7 +326,6 @@ function startGame() {
   save();
   publishGameLink();
   show('game');
-  showShare();
 }
 
 function renderGame() {
@@ -451,6 +451,14 @@ function joinGame() {
 
 function openSharedGame() {
   if (location.hash.indexOf('#partie=') === 0) applySharedGame(location.href);
+}
+
+function refreshFromLink() {
+  if (location.hash.indexOf('#partie=') !== 0 || !applySharedGame(location.href)) {
+    showToast('Aucun état de partie dans le lien.');
+    return;
+  }
+  showToast('Partie actualisée depuis le lien.');
 }
 
 window.addEventListener('hashchange', openSharedGame);
