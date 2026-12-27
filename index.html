@@ -11,7 +11,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Love Letter">
-<link rel="stylesheet" href="styles.css?v=iphone-top">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
+<link rel="stylesheet" href="styles.css?v=imfell-home">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -49,6 +52,7 @@
 <button id="backBtn" class="back-arrow hidden" onclick="goBack()" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
   <h1>Love Letter</h1>
+  <p class="home-extension">Faveurs &amp; Trahisons</p>
 
   <section id="home">
     <button class="big" onclick="newGame()">Nouvelle partie</button>
@@ -108,6 +112,6 @@
     <button class="big ghost" onclick="show(backTo)">Retour</button>
   </section>
 </main>
-<script src="game.js?v=scores"></script>
+<script src="game.js?v=faveur"></script>
 </body>
 </html>

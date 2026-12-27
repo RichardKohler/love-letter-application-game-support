@@ -187,7 +187,7 @@ function renderSetup() {
     list.innerHTML =
       '<h3 class="rules-section">Jeu de base</h3>' +
       ROLES.map((r, i) => setupRow(r, i)).join('') +
-      '<h3 class="rules-section">Extension V2</h3>' +
+      '<h3 class="rules-section">Extension Faveur et Trahison</h3>' +
       v2SetupOrder().map(({ r, i }) => setupRow(r, ROLES.length + i)).join('') +
       '<div class="events-head"><input type="checkbox" id="eventsEnabled" onchange="toggleEventsEnabled(this.checked)"><h3>Événements</h3></div>' +
       '<div id="eventsSetup" class="hidden">' +
@@ -291,7 +291,7 @@ function renderGameRulesPage() {
   const ext = EXT_V2.map((r, i) => all || counts[ROLES.length + i] > 0 ? rulesCard(r, ' · x' + r.qty) : '').join('');
   document.getElementById('gameRulesList').innerHTML =
     (base ? '<h3 class="rules-section">Jeu de base</h3>' + base : '') +
-    (ext ? '<h3 class="rules-section">Extension V2</h3>' + ext : '');
+    (ext ? '<h3 class="rules-section">Extension Faveur et Trahison</h3>' + ext : '');
 }
 
 function showRules(from) {
@@ -307,7 +307,7 @@ function showRules(from) {
   const events = EVENTS.map(r => rulesCard(r)).join('');
   document.getElementById('rulesList').innerHTML =
     '<h3 class="rules-section">Jeu de base</h3>' + base +
-    '<h3 class="rules-section">Extension V2</h3>' + ext +
+    '<h3 class="rules-section">Extension Faveur et Trahison</h3>' + ext +
     '<h3 class="rules-section">Événements</h3>' + events;
   show('rulesPage');
 }

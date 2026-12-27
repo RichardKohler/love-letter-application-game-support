@@ -1,6 +1,8 @@
 * { box-sizing: border-box; }
   body { margin: 0; font-family: Georgia, serif; background: #f3e6c8; color: #3b1d1d; }
-  body.home-screen { background-color: #f3e6c8; background-image: url("assets/fond-ecran-accueil/Background image.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
+  body.home-screen { font-family: "IM Fell English", Georgia, serif; background-color: #f3e6c8; background-image: url("assets/fond-ecran-accueil/Background image.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
+  body.home-screen .home-footer,
+  body.home-screen #home a[href="patch-notes.html"] { font-family: Georgia, serif; }
   .home-pair { display: contents; }
   @media (max-width: 700px) {
     html, body.home-screen { min-height: 100%; min-height: 100dvh; min-height: -webkit-fill-available; }
@@ -8,6 +10,7 @@
     body.home-screen::before { content: ""; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; background-image: url("assets/fond-ecran-accueil/Background phone 2.jpg"); background-size: cover; background-position: center top; background-repeat: no-repeat; pointer-events: none; }
     body.home-screen main { position: relative; z-index: 1; padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
     body.home-screen h1,
+    body.home-screen .home-extension,
     body.home-screen .subtitle { text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
     body.home-screen .home-footer { color: #fff8e6; background: linear-gradient(to top, rgba(59, 29, 29, 0.72), rgba(59, 29, 29, 0)); text-shadow: 0 1px 2px rgba(59, 29, 29, 0.8); }
     body.home-screen #home:not(.hidden) { justify-content: flex-end; padding-bottom: 22px; margin-top: 0; transform: none; }
@@ -23,6 +26,17 @@
   .back-arrow { position: fixed; top: 12px; left: 12px; z-index: 20; width: 44px; height: 44px; padding: 0; background: #e2cf9f; color: #7a1f3d; }
   .back-arrow svg { width: 22px; height: 22px; display: block; }
   h1 { text-align: center; color: #7a1f3d; margin-bottom: 0; }
+  .home-extension { display: none; text-align: center; color: #7a1f3d; font-family: "IM Fell English", Georgia, serif; font-weight: 400; font-style: italic; margin: 2px 0 0; line-height: 1.15; }
+  body.home-screen .home-extension { display: block; font-size: 29px; }
+  @media (max-width: 700px) {
+    body.home-screen h1 { font-family: "IM Fell English", Georgia, serif; font-weight: bold; transform: translateY(-5px); }
+    body.home-screen .home-extension { font-size: 29px; transform: translateY(-10px); }
+    body.home-screen #home button.big { font-family: "IM Fell English", Georgia, serif; }
+  }
+  @media (min-width: 701px) {
+    body.home-screen h1 { font-weight: normal; }
+    body.home-screen .home-extension { transform: translateY(-11px); }
+  }
   .subtitle { text-align: center; color: #7a1f3d; font-size: 0.95rem; margin: 4px 0 12px; }
   body.home-screen h1 { font-size: 40px; }
   body.home-screen .subtitle { font-size: 19px; }
@@ -30,8 +44,11 @@
   button { font: inherit; padding: 0; }
   a.big { font-size: 1.1rem; padding: 16px; line-height: normal; }
   .big { display: flex; width: 100%; padding: 16px; margin: 12px 0; background: #7a1f3d; color: #fff; font-size: 1.1rem; }
-  #home .big { margin: 8px 0; }
+  #home .big { margin: 8px 0; font-size: 19.6px; }
   #home .big:not(.ghost) { font-weight: bold; }
+  @media (max-width: 700px) {
+    #home .big:not(.ghost) { font-weight: normal; }
+  }
   #home a[href="classement.html"],
   #home a[href="patch-notes.html"] { gap: 0; height: 52px; padding-top: 6px; padding-bottom: 6px; }
   #home a[href="classement.html"] { overflow: visible; padding-top: 0; padding-bottom: 0; }
