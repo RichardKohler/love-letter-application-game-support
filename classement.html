@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classement</title>
+<link rel="icon" type="image/png" href="assets/icon.png?v=2">
+<link rel="stylesheet" href="styles.css?v=scores">
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<button class="back-arrow" onclick="location.href='index.html'" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<main>
+  <h1>Classement</h1>
+  <table class="ranking">
+    <thead>
+      <tr>
+        <th>Rang</th>
+        <th>Joueur</th>
+        <th>Score</th>
+      </tr>
+    </thead>
+    <tbody id="rankingBody">
+      <tr>
+        <td class="ranking-empty" colspan="3">Chargement…</td>
+      </tr>
+    </tbody>
+  </table>
+  <a class="big ghost" href="index.html">Retour à l'accueil</a>
+</main>
+<script src="game.js?v=scores"></script>
+</body>
+</html>

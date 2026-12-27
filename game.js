@@ -6,9 +6,13 @@ const firebaseConfig = {
   messagingSenderId: "828437076769",
   appId: "1:828437076769:web:602d09f947c8e304083c60"
 };
-firebase.initializeApp(firebaseConfig);
-const db = firebase.firestore();
-const authReady = firebase.auth().signInAnonymously().then(() => true).catch(() => false);
+let db = null;
+let authReady = Promise.resolve(false);
+if (typeof firebase !== 'undefined') {
+  firebase.initializeApp(firebaseConfig);
+  db = firebase.firestore();
+  authReady = firebase.auth().signInAnonymously().then(() => true).catch(() => false);
+}
 const ROLES = [
   { v: 0, name: 'Espionne', qty: 2, color: '#6b6b8a', image: 'assets/portraits/Espionne.png', rule: "Aucun effet actif. Si vous êtes le seul joueur en lice à avoir joué ou défaussé une Espionne à la fin de la manche, vous gagnez 1 pion Faveur." },
   { v: 1, name: 'Garde', qty: 6, color: '#8a5a3c', image: 'assets/portraits/Garde.png', rule: "Choisissez un autre joueur et nommez un personnage autre que le Garde. S'il a cette carte en main, il quitte la manche." },
@@ -70,6 +74,19 @@ let current = 'home';
 let eventsOpen = false;
 let drawnEvent = null;
 let gameId = null;
+const DEFAULT_PLAYERS = [
+  { nom: 'Julien', score: 0 },
+  { nom: 'Antoine', score: 0 },
+  { nom: 'Richard', score: 0 },
+  { nom: 'Léana', score: 0 },
+  { nom: 'Clara', score: 0 },
+  { nom: 'Aubane', score: 0 },
+  { nom: 'Alban', score: 0 },
+  { nom: 'Héloïse', score: 0 }
+];
+const OLD_DEMO_SCORES = { julien: 1240, antoine: 980, richard: 750 };
+const ADD_PLAYER = '__add__';
+let selectedWinner = null;
 let stopListen = null;
 let applyingRemote = false;
 let navStack = [];
@@ -88,10 +105,10 @@ function show(id) {
   document.getElementById(id).classList.remove('hidden');
   document.getElementById('backBtn').classList.toggle('hidden', id === 'home');
   document.body.classList.toggle('home-screen', id === 'home');
-  document.getElementById('byline').classList.remove('hidden');
   if (id !== 'setup') cancelEventTipHold();
   if (id === 'setup') renderSetup();
   if (id === 'game') renderGame();
+  if (id !== 'game') closeWinner();
 }
 
 function goBack() {
@@ -221,6 +238,12 @@ function startGame() {
   left = counts.slice();
   drawEvent();
   gameId = newGameId();
+  selectedWinner = null;
+  const announce = document.getElementById('winnerAnnounce');
+  if (announce) {
+    announce.textContent = '';
+    announce.classList.add('hidden');
+  }
   save();
   publishGameLink();
   writeGame();
@@ -352,6 +375,176 @@ function ensureGameDoc() {
 
 let toastTimer = null;
 
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function normalizePlayers(list) {
+  const seen = {};
+  const out = [];
+  (Array.isArray(list) ? list : []).forEach(item => {
+    const nom = String(item && item.nom != null ? item.nom : item || '').trim();
+    if (!nom) return;
+    const key = nom.toLowerCase();
+    if (seen[key]) return;
+    seen[key] = true;
+    const score = Number(item && item.score);
+    out.push({ nom, score: Number.isFinite(score) ? score : 0 });
+  });
+  return out;
+}
+
+function playersRef() {
+  return db.collection('parties').doc('joueurs');
+}
+
+function applyDemoScores(players) {
+  let changed = false;
+  players.forEach(player => {
+    const key = player.nom.toLowerCase();
+    const next = DEFAULT_PLAYERS.find(item => item.nom.toLowerCase() === key);
+    if (next && OLD_DEMO_SCORES[key] === player.score) {
+      player.score = next.score;
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+function loadPlayers() {
+  if (!db) return Promise.resolve(DEFAULT_PLAYERS.map(player => ({ nom: player.nom, score: player.score })));
+  return authReady.then(() => playersRef().get()).then(doc => {
+    const stored = doc.exists && doc.data() ? normalizePlayers(doc.data().joueurs) : [];
+    if (!stored.length) {
+      return playersRef().set({ joueurs: DEFAULT_PLAYERS, updatedAt: Date.now() }).then(() => DEFAULT_PLAYERS.map(player => ({ nom: player.nom, score: player.score })));
+    }
+    if (!applyDemoScores(stored)) return stored;
+    return savePlayers(stored).then(() => stored);
+  }).catch(() => DEFAULT_PLAYERS.map(player => ({ nom: player.nom, score: player.score })));
+}
+
+function savePlayers(players) {
+  if (!db) return Promise.reject(new Error('Firestore indisponible'));
+  return authReady.then(() => playersRef().set({ joueurs: normalizePlayers(players), updatedAt: Date.now() }));
+}
+
+function fillWinnerSelect(players, selected) {
+  const select = document.getElementById('winnerSelect');
+  if (!select) return;
+  select.innerHTML = players.map(p => '<option value="' + escapeHtml(p.nom) + '">' + escapeHtml(p.nom) + '</option>').join('') +
+    '<option value="' + ADD_PLAYER + '">Ajouter un nouveau nom</option>';
+  if (selected && players.some(p => p.nom === selected)) select.value = selected;
+  else if (players.length) select.value = players[0].nom;
+  else select.value = ADD_PLAYER;
+  onWinnerSelect();
+}
+
+function paintRanking(players) {
+  const body = document.getElementById('rankingBody');
+  if (!body) return;
+  const sorted = players.slice().sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, 'fr'));
+  body.innerHTML = sorted.map((p, i) =>
+    '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(p.nom) + '</td><td>' + p.score + '</td></tr>'
+  ).join('');
+}
+
+function renderRanking() {
+  if (!document.getElementById('rankingBody')) return;
+  loadPlayers().then(paintRanking);
+}
+
+function listenRanking() {
+  if (!document.getElementById('rankingBody')) return;
+  if (!db) {
+    paintRanking(DEFAULT_PLAYERS);
+    return;
+  }
+  authReady.then(() => {
+    playersRef().onSnapshot(doc => {
+      const stored = doc.exists && doc.data() ? normalizePlayers(doc.data().joueurs) : [];
+      if (!stored.length) {
+        loadPlayers().then(paintRanking);
+        return;
+      }
+      if (applyDemoScores(stored)) {
+        savePlayers(stored).then(() => paintRanking(stored));
+        return;
+      }
+      paintRanking(stored);
+    }, () => renderRanking());
+  }).catch(() => renderRanking());
+}
+
+function openWinner() {
+  selectedWinner = null;
+  const box = document.getElementById('winnerNewBox');
+  const input = document.getElementById('winnerNewName');
+  if (box) box.classList.add('hidden');
+  if (input) input.value = '';
+  document.getElementById('winnerPopup').classList.remove('hidden');
+  loadPlayers().then(players => fillWinnerSelect(players));
+}
+
+function onWinnerSelect() {
+  const select = document.getElementById('winnerSelect');
+  const box = document.getElementById('winnerNewBox');
+  const input = document.getElementById('winnerNewName');
+  if (!select || !box) return;
+  const adding = select.value === ADD_PLAYER;
+  box.classList.toggle('hidden', !adding);
+  selectedWinner = adding ? null : select.value;
+  if (adding && input) input.focus();
+}
+
+function addWinnerName() {
+  const input = document.getElementById('winnerNewName');
+  const nom = input ? input.value.trim() : '';
+  if (!nom) {
+    showToast('Saisis un nom.');
+    return;
+  }
+  loadPlayers().then(players => {
+    const existing = players.find(p => p.nom.toLowerCase() === nom.toLowerCase());
+    if (existing) {
+      fillWinnerSelect(players, existing.nom);
+      if (input) input.value = '';
+      return;
+    }
+    players.push({ nom, score: 0 });
+    return savePlayers(players).then(() => {
+      fillWinnerSelect(players, nom);
+      if (input) input.value = '';
+      renderRanking();
+    });
+  }).catch(() => showToast('Impossible d\'ajouter ce nom.'));
+}
+
+function closeWinner() {
+  const popup = document.getElementById('winnerPopup');
+  if (popup) popup.classList.add('hidden');
+}
+
+function confirmWinner() {
+  const select = document.getElementById('winnerSelect');
+  if (select && select.value && select.value !== ADD_PLAYER) selectedWinner = select.value;
+  if (!selectedWinner) {
+    showToast('Choisis un joueur.');
+    return;
+  }
+  const winnerName = selectedWinner;
+  loadPlayers().then(players => {
+    const player = players.find(item => item.nom.toLowerCase() === winnerName.toLowerCase());
+    if (player) player.score += 1;
+    else players.push({ nom: winnerName, score: 1 });
+    return savePlayers(players);
+  }).then(() => {
+    const announce = document.getElementById('winnerAnnounce');
+    announce.textContent = 'Vainqueur : ' + winnerName;
+    announce.classList.remove('hidden');
+    closeWinner();
+  }).catch(() => showToast('Score non enregistré.'));
+}
+
 function showToast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -457,8 +650,15 @@ function openSharedGame() {
 window.addEventListener('hashchange', openSharedGame);
 
 function swipeBack() {
+  if (!document.getElementById('home')) {
+    location.href = 'index.html';
+    return;
+  }
   if (current === 'home') return;
-  if (!document.getElementById('sharePopup').classList.contains('hidden')) return;
+  const sharePopup = document.getElementById('sharePopup');
+  if (sharePopup && !sharePopup.classList.contains('hidden')) return;
+  const winnerPopup = document.getElementById('winnerPopup');
+  if (winnerPopup && !winnerPopup.classList.contains('hidden')) return;
   const prev = navStack.pop() || (current === 'rulesPage' || current === 'gameRulesPage' ? backTo : 'home');
   goingBack = true;
   show(prev);
@@ -473,6 +673,7 @@ function pageAtTop() {
 
 function setPullHint(on, ready) {
   const hint = document.getElementById('pullHint');
+  if (!hint) return;
   hint.classList.toggle('hidden', !on);
   hint.textContent = ready ? 'Relâchez pour actualiser' : 'Glissez pour actualiser';
 }
@@ -492,7 +693,8 @@ document.addEventListener('touchmove', e => {
   if (!gesture.axis && (Math.abs(dx) > 12 || Math.abs(dy) > 12)) {
     gesture.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
   }
-  if (gesture.axis === 'y' && current === 'game' && gesture.atTop && dy > 0 && document.getElementById('sharePopup').classList.contains('hidden')) {
+  const sharePopup = document.getElementById('sharePopup');
+  if (gesture.axis === 'y' && current === 'game' && gesture.atTop && dy > 0 && sharePopup && sharePopup.classList.contains('hidden')) {
     gesture.pull = dy;
     setPullHint(true, dy >= 70);
   } else if (gesture.axis !== 'y') {
@@ -645,6 +847,9 @@ document.addEventListener('click', e => {
   e.stopPropagation();
 }, true);
 
-const saved = localStorage.getItem('loveletter');
-if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; gameId = s.gameId || null; }
-openSharedGame();
+if (document.getElementById('home')) {
+  const saved = localStorage.getItem('loveletter');
+  if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; gameId = s.gameId || null; }
+  openSharedGame();
+}
+if (document.getElementById('rankingBody')) listenRanking();

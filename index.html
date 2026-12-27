@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#7a1f3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Love Letter">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=scores">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -29,15 +29,31 @@
     </div>
   </div>
 </div>
+<div id="winnerPopup" class="share hidden" role="dialog" aria-modal="true" aria-labelledby="winnerTitle">
+  <div class="share-box">
+    <p id="winnerTitle">Choisir le vainqueur</p>
+    <div id="winnerList" class="winner-list">
+      <select id="winnerSelect" onchange="onWinnerSelect()"></select>
+      <div id="winnerNewBox" class="winner-new hidden">
+        <input id="winnerNewName" type="text" inputmode="text" autocomplete="name" enterkeyhint="done" placeholder="Nouveau nom">
+        <button type="button" onclick="addWinnerName()">Ajouter</button>
+      </div>
+    </div>
+    <div class="share-actions">
+      <button class="primary" type="button" onclick="confirmWinner()">Confirmer</button>
+      <button type="button" onclick="closeWinner()">Annuler</button>
+    </div>
+  </div>
+</div>
 <button id="backBtn" class="back-arrow hidden" onclick="goBack()" aria-label="Retour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
   <h1>Love Letter</h1>
-  <p id="byline" class="subtitle">by Richard Kohler</p>
 
   <section id="home">
     <button class="big" onclick="newGame()">Nouvelle partie</button>
     <button class="big ghost" onclick="show('join')">Rejoindre une partie</button>
     <button class="big ghost" onclick="showRules('home')">Voir les règles</button>
+    <a class="big ghost" href="classement.html">Classement</a>
     <div class="home-footer">
       <span>version 1.0</span>
       <span>RKO dev</span>
@@ -58,6 +74,8 @@
     <h2>Cartes encore en jeu</h2>
     <div class="total" id="gameTotal"></div>
     <div id="gameList"></div>
+    <p id="winnerAnnounce" class="winner-announce hidden" role="status"></p>
+    <button class="big winner-btn" type="button" onclick="openWinner()">Annoncer un vainqueur</button>
     <div class="bar">
       <button onclick="copyLink()">Copier le lien</button>
       <button onclick="showRules('game')">Règles</button>
@@ -86,6 +104,6 @@
     <button class="big ghost" onclick="show(backTo)">Retour</button>
   </section>
 </main>
-<script src="game.js"></script>
+<script src="game.js?v=scores"></script>
 </body>
 </html>
