@@ -205,6 +205,10 @@ html.font-grand { --font-scale: 1.2; }
   .bar { display: flex; flex-wrap: wrap; gap: 8px; }
   .bar button { flex: 1 1 calc(50% - 4px); padding: 16px 12px; font-size: 1.05rem; background: #e2cf9f; }
   .bar .home-return { flex: 1 1 100%; background: #7a1f3d; color: #fff; }
+  /* Mobile : libellés blancs sur Copier le lien et Règles. */
+  @media (max-width: 700px) {
+    #game .bar button:not(.home-return) { background: #7a1f3d; color: #fff; }
+  }
   .rules-all { display: flex; align-items: center; gap: 8px; margin: 8px 0 12px; }
   input { width: 100%; padding: 12px; font: inherit; border-radius: 10px; border: 1px solid #b89c5f; }
   .toast { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 30; max-width: calc(100% - 80px); background: #7a1f3d; color: #fff; padding: 10px 16px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.25); text-align: center; }
