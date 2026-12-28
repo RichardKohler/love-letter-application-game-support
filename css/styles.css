@@ -115,13 +115,24 @@
   .menu-pair { display: flex; flex-direction: column; }
   @media (min-width: 701px) {
     .menu-pair { gap: 12px; }
+    .menu-pair .menu-history-icon { order: 2; }
   }
   .menu-settings-icon { width: 40px; height: 40px; color: #fff; }
+  .menu-history-icon { width: 40px; height: 40px; color: #ffffff; stroke: #ffffff; }
+  .menu-history-icon circle,
+  .menu-history-icon path { stroke: #ffffff; }
+  /* Historique : liste des parties terminées. */
+  .history-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 16px; }
+  .history-card { background: #fff8e6; border-radius: 12px; padding: 12px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .history-card p { margin: 4px 0; }
+  .history-card b { color: #7a1f3d; }
+  .history-empty { text-align: center; color: #7a5a4a; }
   @media (max-width: 700px) {
     .menu-pair { flex-direction: row; gap: 8px; }
-    .menu-pair .menu-btn { width: 50%; flex: 1 1 50%; height: 52px; margin: 8px 0; padding-top: 6px; padding-bottom: 6px; }
+    .menu-pair .menu-btn { width: 33.333%; flex: 1 1 33.333%; height: 52px; margin: 8px 0; padding-top: 6px; padding-bottom: 6px; }
     .menu-pair .home-icon-label { display: none; }
     .menu-settings-icon { width: 40px; height: 40px; }
+    .menu-history-icon { width: 36px; height: 36px; }
   }
   .ghost { background: #e2cf9f; color: #3b1d1d; }
   .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff8e6; border-radius: 12px; padding: 12px 16px; margin: 16px 0; box-shadow: 0 1px 3px rgba(0,0,0,.2); }

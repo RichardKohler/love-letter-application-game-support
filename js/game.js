@@ -1,6 +1,6 @@
 // Logique de jeu : composition, suivi des cartes, partage, classement et infobulles.
 // Les images sont lues depuis ../assets/, car les pages sont dans pages/.
-// Connexion Firestore : lecture et écriture des parties et du classement.
+// Connexion Firestore : lecture et écriture des parties, du classement et de l'historique.
 const firebaseConfig = {
   apiKey: "AIzaSyDew2krjYRsr4ka9OCTls-fjQPW1d5N0Kc",
   authDomain: "love-letter-game-support.firebaseapp.com",
@@ -476,6 +476,77 @@ function savePlayers(players) {
   return authReady.then(() => playersRef().set({ joueurs: normalizePlayers(players), updatedAt: Date.now() }));
 }
 
+// Retourne la collection Firestore de l'historique des parties.
+function historyRef() {
+  return db.collection('historique');
+}
+
+// Enregistre une partie terminée avec le gagnant et la date.
+function saveHistoryEntry(winnerName) {
+  if (!db) return Promise.reject(new Error('Firestore indisponible'));
+  return authReady.then(() => historyRef().add({
+    gagnant: winnerName,
+    date: firebase.firestore.Timestamp.now()
+  }));
+}
+
+// Lit la date d'une partie, qu'elle vienne de Firestore ou d'un ancien enregistrement.
+function historyDateValue(value) {
+  if (!value) return 0;
+  if (typeof value.toDate === 'function') return value.toDate().getTime();
+  if (value.seconds) return value.seconds * 1000;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+// Affiche la date d'une partie dans la langue active.
+function formatHistoryDate(value) {
+  const ms = historyDateValue(value);
+  if (!ms) return '';
+  return new Date(ms).toLocaleString(getLang() === 'en' ? 'en-GB' : 'fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+let historyEntries = [];
+
+// Dessine la liste des parties, de la plus récente à la plus ancienne.
+function paintHistory(entries) {
+  const list = document.getElementById('historyList');
+  if (!list) return;
+  historyEntries = entries.slice().sort((a, b) => historyDateValue(b.date) - historyDateValue(a.date));
+  if (!historyEntries.length) {
+    list.innerHTML = '<p class="history-empty">' + t('historyEmpty') + '</p>';
+    return;
+  }
+  list.innerHTML = historyEntries.map(entry => {
+    return '<article class="history-card">' +
+      '<p><b>' + t('historyDate') + '</b> ' + escapeHtml(formatHistoryDate(entry.date)) + '</p>' +
+      '<p><b>' + t('historyWinner') + '</b> ' + escapeHtml(entry.gagnant || '') + '</p>' +
+      '</article>';
+  }).join('');
+}
+
+// Écoute l'historique en direct.
+function listenHistory() {
+  if (!document.getElementById('historyList')) return;
+  if (!db) {
+    paintHistory([]);
+    return;
+  }
+  authReady.then(() => {
+    historyRef().orderBy('date', 'desc').onSnapshot(snapshot => {
+      const entries = [];
+      snapshot.forEach(doc => entries.push(doc.data() || {}));
+      paintHistory(entries);
+    }, () => {
+      const list = document.getElementById('historyList');
+      if (list) list.innerHTML = '<p class="history-empty">' + t('historyLoadFail') + '</p>';
+    });
+  }).catch(() => {
+    const list = document.getElementById('historyList');
+    if (list) list.innerHTML = '<p class="history-empty">' + t('historyLoadFail') + '</p>';
+  });
+}
+
 // Remplit la liste des joueurs pour annoncer un vainqueur.
 function fillWinnerSelect(players, selected) {
   const select = document.getElementById('winnerSelect');
@@ -585,7 +656,7 @@ function closeWinner() {
   if (popup) popup.classList.add('hidden');
 }
 
-// Enregistre le vainqueur et augmente son score.
+// Enregistre le vainqueur, augmente son score et ajoute la partie à l'historique.
 function confirmWinner() {
   const select = document.getElementById('winnerSelect');
   if (select && select.value && select.value !== ADD_PLAYER) selectedWinner = select.value;
@@ -599,6 +670,8 @@ function confirmWinner() {
     if (player) player.score += 1;
     else players.push({ nom: winnerName, score: 1 });
     return savePlayers(players);
+  }).then(() => {
+    return saveHistoryEntry(winnerName).catch(() => showToast(t('historyFail')));
   }).then(() => {
     const announce = document.getElementById('winnerAnnounce');
     announce.textContent = t('winner') + ' ' + winnerName;
@@ -729,7 +802,7 @@ window.addEventListener('hashchange', openSharedGame);
 // Revient en arrière après un geste de balayage.
 function swipeBack() {
   if (!document.getElementById('home')) {
-    location.href = 'index.html';
+    location.href = document.getElementById('historyList') ? 'patch-menu.html' : 'index.html';
     return;
   }
   if (current === 'home') return;
@@ -1042,6 +1115,7 @@ document.addEventListener('touchcancel', () => {
 }, { passive: true });
 
 if (document.getElementById('rankingBody')) listenRanking();
+if (document.getElementById('historyList')) listenHistory();
 
 // Quand la langue change, les écrans déjà affichés sont redessinés.
 window.addEventListener('loveletter-lang', () => {
@@ -1072,4 +1146,5 @@ window.addEventListener('loveletter-lang', () => {
     const add = select.querySelector('option[value="' + ADD_PLAYER + '"]');
     if (add) add.textContent = t('addName');
   }
+  if (document.getElementById('historyList')) paintHistory(historyEntries);
 });

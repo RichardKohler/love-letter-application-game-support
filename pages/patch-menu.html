@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Page intermédiaire ouverte depuis l'accueil.
-  Elle donne accès aux paramètres et aux notes de patch.
+  Elle donne accès aux paramètres, aux notes de patch et à l'historique.
 -->
 <html lang="fr" data-i18n-title="titlePatch">
 <head>
@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=menu-gap">
+<link rel="stylesheet" href="../css/styles.css?v=historique-icon-blanc">
 </head>
 <body>
 <button class="back-arrow" onclick="location.href='index.html'" aria-label="Retour" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -28,8 +28,12 @@
       <img class="btn-home-icon" src="../assets/Rules.png" alt="">
       <span class="home-icon-label" data-i18n="patchNotes">Notes de patch</span>
     </a>
+    <a class="big ghost menu-btn" href="historique.html" aria-label="Historique" data-i18n-aria="history">
+      <svg class="btn-home-icon menu-history-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#ffffff" stroke-width="2"/><path d="M12 8v5l3 2" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="home-icon-label" data-i18n="history">Historique</span>
+    </a>
   </div>
 </main>
-<script src="../js/i18n.js?v=lang"></script>
+<script src="../js/i18n.js?v=historique"></script>
 </body>
 </html>
