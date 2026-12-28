@@ -106,7 +106,9 @@ const UI = {
     note8: "Ajout de l'extension Événements.",
     note9: 'Cartes mises à jour en direct pendant la partie.',
     note10: 'Accès aux notes de patch.',
-    note11: "Ajout de la FAQ dans l'application."
+    note11: "Ajout de la FAQ dans l'application.",
+    note12: 'Choix de la langue entre français et anglais.',
+    note13: 'Choix de la taille du texte.'
   },
   en: {
     titleApp: 'Love Letter Counter',
@@ -209,7 +211,9 @@ const UI = {
     note8: 'Events expansion added.',
     note9: 'Cards update live during the game.',
     note10: 'Access to the patch notes.',
-    note11: 'FAQ added to the app.'
+    note11: 'FAQ added to the app.',
+    note12: 'Language choice between French and English.',
+    note13: 'Text size choice.'
   }
 };
 
