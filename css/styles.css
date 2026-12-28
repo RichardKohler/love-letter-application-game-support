@@ -207,7 +207,7 @@ html.font-grand { --font-scale: 1.2; }
   .bar .home-return { flex: 1 1 100%; background: #7a1f3d; color: #fff; }
   /* Mobile : libellés blancs sur Copier le lien et Règles. */
   @media (max-width: 700px) {
-    #game .bar button:not(.home-return) { background: #7a1f3d; color: #fff; }
+    #game .bar button:not(.home-return) { background: #e2cf9f; color: #fff; }
   }
   .rules-all { display: flex; align-items: center; gap: 8px; margin: 8px 0 12px; }
   input { width: 100%; padding: 12px; font: inherit; border-radius: 10px; border: 1px solid #b89c5f; }
@@ -225,6 +225,10 @@ html.font-grand { --font-scale: 1.2; }
   .share-actions button { flex: 1; padding: 12px; background: #e2cf9f; }
   .share-actions button.primary { background: #7a1f3d; color: #fff; }
   .winner-btn { width: 100%; background: #7a1f3d; color: #fff; margin: 12px 0 8px; }
+  /* Cartes encore en jeu : police des boutons agrandie de 2 pixels. */
+  #game .winner-btn { font-size: calc(1.1rem + 2px); }
+  #game .bar button { font-size: calc(1.05rem + 2px); }
+  #game .ctrl button { font-size: calc(1.4rem + 2px); }
   .winner-announce { text-align: center; color: #7a1f3d; font-size: 1.15rem; margin: 12px 0 4px; }
   .winner-list { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
   .winner-list select { width: 100%; padding: 12px; font: inherit; border-radius: 10px; border: 1px solid #b89c5f; background: #fff; color: #3b1d1d; }
