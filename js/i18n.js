@@ -89,7 +89,9 @@ const UI = {
     french: 'Français',
     english: 'Anglais',
     version: 'Version 1.0',
+    version11: 'Version 1.1',
     patchDate: '27 décembre 2026',
+    patchDateToday: '28 décembre 2026',
     note1: 'Rejoindre une partie grâce à un lien partagé.',
     note2: 'Connexion simplifiée, sans créer de compte.',
     note3: 'Appui long sur un événement pour voir sa description et son effet.',
@@ -99,7 +101,8 @@ const UI = {
     note7: "Ajout de l'extension Faveur et Trahison.",
     note8: "Ajout de l'extension Événements.",
     note9: 'Cartes mises à jour en direct pendant la partie.',
-    note10: 'Accès aux notes de patch.'
+    note10: 'Accès aux notes de patch.',
+    note11: "Ajout de la FAQ dans l'application."
   },
   en: {
     titleApp: 'Love Letter Counter',
@@ -186,7 +189,9 @@ const UI = {
     french: 'French',
     english: 'English',
     version: 'Version 1.0',
+    version11: 'Version 1.1',
     patchDate: 'December 27, 2026',
+    patchDateToday: 'December 28, 2026',
     note1: 'Join a game with a shared link.',
     note2: 'Simple sign-in, without creating an account.',
     note3: 'Long-press an event to see its description and effect.',
@@ -196,7 +201,8 @@ const UI = {
     note7: 'Favors & Betrayals expansion added.',
     note8: 'Events expansion added.',
     note9: 'Cards update live during the game.',
-    note10: 'Access to the patch notes.'
+    note10: 'Access to the patch notes.',
+    note11: 'FAQ added to the app.'
   }
 };
 
