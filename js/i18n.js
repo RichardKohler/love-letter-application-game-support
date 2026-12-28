@@ -1,6 +1,7 @@
 // Traduction de l'interface et des cartes.
 // La langue choisie est mémorisée dans le navigateur.
 const LANG_KEY = 'loveletter-lang';
+const FONT_SIZE_KEY = 'loveletter-font-size';
 
 // Textes de l'interface, en français et en anglais.
 const UI = {
@@ -88,6 +89,9 @@ const UI = {
     language: 'Langue',
     french: 'Français',
     english: 'Anglais',
+    fontSize: 'Taille du texte',
+    fontMedium: 'Moyen',
+    fontGrand: 'Grand',
     version: 'Version 1.0',
     version11: 'Version 1.1',
     patchDate: '27 décembre 2026',
@@ -188,6 +192,9 @@ const UI = {
     language: 'Language',
     french: 'French',
     english: 'English',
+    fontSize: 'Text size',
+    fontMedium: 'Medium',
+    fontGrand: 'Large',
     version: 'Version 1.0',
     version11: 'Version 1.1',
     patchDate: 'December 27, 2026',
@@ -260,6 +267,25 @@ function getLang() {
   return saved === 'en' ? 'en' : 'fr';
 }
 
+// Lit la taille de texte enregistrée. Moyen reste la taille par défaut.
+function getFontSize() {
+  return localStorage.getItem(FONT_SIZE_KEY) === 'grand' ? 'grand' : 'medium';
+}
+
+// Applique la taille de texte à toute l'application.
+function applyFontSize() {
+  const size = getFontSize();
+  document.documentElement.classList.toggle('font-grand', size === 'grand');
+  const select = document.getElementById('fontSizeSelect');
+  if (select) select.value = size;
+}
+
+// Enregistre la taille choisie et l'applique tout de suite.
+function setFontSize(size) {
+  localStorage.setItem(FONT_SIZE_KEY, size === 'grand' ? 'grand' : 'medium');
+  applyFontSize();
+}
+
 // Retourne le texte traduit d'une clé d'interface.
 function t(key) {
   const pack = UI[getLang()] || UI.fr;
@@ -299,12 +325,16 @@ function setLanguage(lang) {
   window.dispatchEvent(new Event('loveletter-lang'));
 }
 
-// Relie le menu de langue de la page Paramètres.
+// Relie les menus de langue et de taille de texte de la page Paramètres.
 function bindLanguageSelect() {
   applyI18n();
+  applyFontSize();
   const select = document.getElementById('langSelect');
   if (select) select.addEventListener('change', () => setLanguage(select.value));
+  const fontSelect = document.getElementById('fontSizeSelect');
+  if (fontSelect) fontSelect.addEventListener('change', () => setFontSize(fontSelect.value));
 }
 
+applyFontSize();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindLanguageSelect);
 else bindLanguageSelect();
