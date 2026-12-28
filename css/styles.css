@@ -181,6 +181,9 @@
   .event-tip b { color: #7a1f3d; }
   .event-tip p { margin: 6px 0 0; }
   .event-tip .event-tip-desc { font-style: italic; }
+  .event-tip.role-tip,
+  .event-tip.role-tip b,
+  .event-tip.role-tip .event-tip-desc { font-size: calc(0.95rem + 4px); }
   input[type="checkbox"] { width: 22px; height: 22px; padding: 0; accent-color: #7a1f3d; flex-shrink: 0; }
   .hidden { display: none; }
   .bar { display: flex; flex-wrap: wrap; gap: 8px; }

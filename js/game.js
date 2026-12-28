@@ -998,6 +998,7 @@ function hideEventTip() {
   const tip = document.getElementById('eventTip');
   if (tip) {
     tip.classList.add('hidden');
+    tip.classList.remove('role-tip');
     tip.innerHTML = '';
   }
   eventTipShown = false;
@@ -1033,6 +1034,7 @@ function showEventTip(index, anchor) {
   if (!event) return;
   const tip = document.getElementById('eventTip');
   const desc = event.desc ? '<p class="event-tip-desc">' + event.desc + '</p>' : '';
+  tip.classList.remove('role-tip');
   tip.innerHTML = '<b>' + event.v + ' · ' + event.name + '</b>' + desc + '<p><b>' + t('effect') + '</b> ' + event.rule + '</p>';
   eventTipShown = true;
   placeEventTip(anchor);
@@ -1043,6 +1045,7 @@ function showRoleTip(index, anchor) {
   const role = locCard(ALL[index]);
   if (!role || index >= EVENT_START || !role.rule) return;
   const tip = document.getElementById('eventTip');
+  tip.classList.add('role-tip');
   tip.innerHTML = '<b>' + role.v + ' · ' + role.name + '</b><p class="event-tip-desc">' + role.rule + '</p>';
   eventTipShown = true;
   placeEventTip(anchor);
