@@ -52,14 +52,14 @@ html.font-grand { --font-scale: 1.2; }
   .back-arrow svg { width: 22px; height: 22px; display: block; }
   h1 { text-align: center; color: #7a1f3d; margin-bottom: 0; }
   .home-extension { display: none; text-align: center; color: #7a1f3d; font-family: "SiteDigits", "IM Fell English", Georgia, serif; font-weight: 400; font-style: italic; margin: 2px 0 0; line-height: 1.15; }
-  body.home-screen .home-extension { display: block; font-size: calc(30px * var(--font-scale)); }
+  body.home-screen .home-extension { display: block; font-size: 30px; }
   .menu-subtitle { display: block; font-size: calc(29px * var(--font-scale)); margin: 2px 0 12px; }
   .page-extension { display: block; text-align: center; color: #7a1f3d; font-family: "SiteDigits", "IM Fell English", Georgia, serif; font-weight: 400; font-style: italic; margin: 2px 0 12px; line-height: 1.15; font-size: calc(30px * var(--font-scale)); text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
   body.home-screen .page-extension { display: none; }
   .page-heading { text-align: center; color: #7a1f3d; margin: 4px 0 12px; }
   @media (max-width: 700px) {
     body.home-screen h1 { font-family: "SiteDigits", "IM Fell English", Georgia, serif; font-weight: bold; transform: translateY(-5px); }
-    body.home-screen .home-extension { font-size: calc(30px * var(--font-scale)); transform: translateY(-10px); }
+    body.home-screen .home-extension { font-size: 30px; transform: translateY(-10px); }
     body.home-screen #home button.big { font-family: "SiteDigits", "IM Fell English", Georgia, serif; }
     body.home-screen #home > button.big { font-size: calc(21.6px * var(--font-scale)); height: 57px; padding-top: 0; padding-bottom: 0; }
   }
@@ -68,7 +68,7 @@ html.font-grand { --font-scale: 1.2; }
     body.home-screen .home-extension { transform: translateY(-11px); }
   }
   .subtitle { text-align: center; color: #7a1f3d; font-size: 0.95rem; margin: 4px 0 12px; }
-  body.home-screen h1 { font-size: calc(40px * var(--font-scale)); }
+  body.home-screen h1 { font-size: 40px; }
   body.home-screen .subtitle { font-size: calc(19px * var(--font-scale)); }
   /* Boutons : style commun, puis variantes de l'accueil et des pages internes. */
   button, a.big { cursor: pointer; border: none; border-radius: 10px; appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; justify-content: center; margin: 0; line-height: 1; text-align: center; touch-action: manipulation; text-decoration: none; }
@@ -81,8 +81,8 @@ html.font-grand { --font-scale: 1.2; }
     #home .big:not(.ghost) { font-weight: normal; }
   }
   @media (min-width: 701px) {
-    body.home-screen h1 { font-size: calc(84px * var(--font-scale)); transform: translateX(-50%) translateY(-16px); text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
-    body.home-screen .home-extension { font-size: calc(57px * var(--font-scale)); transform: translateX(-50%) translateY(-18px); text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
+    body.home-screen h1 { font-size: 84px; transform: translateX(-50%) translateY(-16px); text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
+    body.home-screen .home-extension { font-size: 57px; transform: translateX(-50%) translateY(-18px); text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
     #home .big:not(.ghost) { font-weight: normal; }
   }
   #home a[href="classement.html"],
