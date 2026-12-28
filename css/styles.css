@@ -56,6 +56,7 @@
     body.home-screen h1 { font-family: "SiteDigits", "IM Fell English", Georgia, serif; font-weight: bold; transform: translateY(-5px); }
     body.home-screen .home-extension { font-size: 29px; transform: translateY(-10px); }
     body.home-screen #home button.big { font-family: "SiteDigits", "IM Fell English", Georgia, serif; }
+    body.home-screen #home > button.big { font-size: 21.6px; height: 57px; padding-top: 0; padding-bottom: 0; }
   }
   @media (min-width: 701px) {
     body.home-screen h1 { font-weight: normal; }
