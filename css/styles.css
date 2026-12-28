@@ -127,6 +127,8 @@
   .history-card p { margin: 4px 0; }
   .history-card b { color: #7a1f3d; }
   .history-empty { text-align: center; color: #7a5a4a; }
+  .history-toolbar { margin: 4px 0 8px; }
+  .history-count { text-align: center; color: #7a1f3d; margin: 0 0 8px; }
   @media (max-width: 700px) {
     .menu-pair { flex-direction: row; gap: 8px; }
     .menu-pair .menu-btn { width: 33.333%; flex: 1 1 33.333%; height: 52px; margin: 8px 0; padding-top: 6px; padding-bottom: 6px; }

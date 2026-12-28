@@ -507,17 +507,70 @@ function formatHistoryDate(value) {
 }
 
 let historyEntries = [];
+let historyFilter = '';
+
+// Liste les gagnants distincts présents dans l'historique.
+function historyWinners() {
+  const seen = {};
+  const names = [];
+  historyEntries.forEach(entry => {
+    const nom = String(entry.gagnant || '').trim();
+    if (!nom) return;
+    const key = nom.toLowerCase();
+    if (seen[key]) return;
+    seen[key] = true;
+    names.push(nom);
+  });
+  return names.sort((a, b) => a.localeCompare(b, getLang()));
+}
+
+// Remplit la liste déroulante des gagnants, avec Tous par défaut.
+function fillHistoryFilter() {
+  const select = document.getElementById('historyFilter');
+  if (!select) return;
+  const winners = historyWinners();
+  select.innerHTML = '<option value="">' + t('historyAll') + '</option>' +
+    winners.map(nom => '<option value="' + escapeHtml(nom) + '">' + escapeHtml(nom) + '</option>').join('');
+  if (historyFilter && winners.some(nom => nom === historyFilter)) select.value = historyFilter;
+  else {
+    historyFilter = '';
+    select.value = '';
+  }
+}
+
+// Retourne les parties correspondant au filtre de gagnant.
+function filteredHistory() {
+  if (!historyFilter) return historyEntries;
+  return historyEntries.filter(entry => String(entry.gagnant || '') === historyFilter);
+}
+
+// Affiche le nombre de parties, total ou filtré.
+function paintHistoryCount(count) {
+  const el = document.getElementById('historyCount');
+  if (!el) return;
+  el.textContent = count + ' ' + t(count === 1 ? 'historyPlayedOne' : 'historyPlayed');
+}
+
+// Applique le filtre choisi dans la liste des gagnants.
+function onHistoryFilter() {
+  const select = document.getElementById('historyFilter');
+  historyFilter = select ? select.value : '';
+  paintHistory(historyEntries);
+}
 
 // Dessine la liste des parties, de la plus récente à la plus ancienne.
 function paintHistory(entries) {
   const list = document.getElementById('historyList');
   if (!list) return;
   historyEntries = entries.slice().sort((a, b) => historyDateValue(b.date) - historyDateValue(a.date));
-  if (!historyEntries.length) {
+  fillHistoryFilter();
+  const shown = filteredHistory();
+  paintHistoryCount(shown.length);
+  if (!shown.length) {
     list.innerHTML = '<p class="history-empty">' + t('historyEmpty') + '</p>';
     return;
   }
-  list.innerHTML = historyEntries.map(entry => {
+  list.innerHTML = shown.map(entry => {
     return '<article class="history-card">' +
       '<p><b>' + t('historyDate') + '</b> ' + escapeHtml(formatHistoryDate(entry.date)) + '</p>' +
       '<p><b>' + t('historyWinner') + '</b> ' + escapeHtml(entry.gagnant || '') + '</p>' +

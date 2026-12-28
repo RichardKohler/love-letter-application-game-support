@@ -2,6 +2,7 @@
 <!--
   Page d'historique des parties.
   Affiche les parties terminées, de la plus récente à la plus ancienne.
+  Un filtre par gagnant et un compteur de parties sont placés en haut de la liste.
 -->
 <html lang="fr" data-i18n-title="titleHistory">
 <head>
@@ -12,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=historique">
+<link rel="stylesheet" href="../css/styles.css?v=historique-filtre">
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -23,12 +24,21 @@
   <h1>Love Letter</h1>
   <p class="page-extension" data-i18n="favorTitle">Faveur et Trahison</p>
   <h2 class="page-heading" data-i18n="history">Historique</h2>
+  <div class="history-toolbar">
+    <label class="settings-row">
+      <span data-i18n="historyWinner">Gagnant</span>
+      <select id="historyFilter" onchange="onHistoryFilter()">
+        <option value="" data-i18n="historyAll">Tous</option>
+      </select>
+    </label>
+    <p id="historyCount" class="history-count">0 parties jouées</p>
+  </div>
   <div id="historyList" class="history-list">
     <p class="history-empty" data-i18n="loading">Chargement…</p>
   </div>
   <a class="big ghost" href="patch-menu.html" data-i18n="back">Retour</a>
 </main>
-<script src="../js/i18n.js?v=historique"></script>
-<script src="../js/game.js?v=historique"></script>
+<script src="../js/i18n.js?v=historique-filtre"></script>
+<script src="../js/game.js?v=historique-filtre"></script>
 </body>
 </html>
