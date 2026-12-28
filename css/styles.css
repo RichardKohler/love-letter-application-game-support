@@ -8,7 +8,7 @@
   @font-face { font-family: "SiteDigits"; src: local("Georgia Bold Italic"), local("Georgia-BoldItalic"), local("Times New Roman Bold Italic"); font-weight: 700; font-style: italic; unicode-range: U+0030-0039; }
   body { margin: 0; font-family: "SiteDigits", "IM Fell English", Georgia, serif; background: #f3e6c8; color: #3b1d1d; }
   /* Accueil : fond ordinateur et typographie de la page d'entrée. */
-  body.home-screen { font-family: "SiteDigits", "IM Fell English", Georgia, serif; background-color: #f3e6c8; background-image: url("../assets/fond-ecran-accueil/Background image.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; }
+  body.home-screen { font-family: "SiteDigits", "IM Fell English", Georgia, serif; background-color: #f3e6c8; background-image: url("../assets/fond-ecran-accueil/Background image.jpg"); background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed; touch-action: pan-x pan-y; }
   .num { font-family: Georgia, "Times New Roman", serif; }
   body.home-screen .home-footer { font-family: Georgia, serif; }
   .home-pair { display: contents; }
@@ -22,7 +22,7 @@
     body.home-screen .home-extension,
     body.home-screen .subtitle { text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
     body.home-screen .home-footer { color: #fff8e6; background: linear-gradient(to top, rgba(59, 29, 29, 0.72), rgba(59, 29, 29, 0)); text-shadow: 0 1px 2px rgba(59, 29, 29, 0.8); }
-    body.home-screen #home:not(.hidden) { justify-content: flex-end; padding-bottom: calc(56px + 0.75 * 57px); margin-top: 0; transform: none; }
+    body.home-screen #home:not(.hidden) { justify-content: flex-end; padding-bottom: calc(56px + 0.5 * 57px); margin-top: 0; transform: none; }
     .home-pair { display: flex; gap: 8px; width: 100%; }
     .home-pair .big { width: 33.333%; flex: 1 1 33.333%; margin: 8px 0; }
     #home .home-rules { order: 1; height: 52px; padding-top: 6px; padding-bottom: 6px; }

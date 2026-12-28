@@ -105,6 +105,20 @@ function padCounts(arr) {
   return out;
 }
 
+const VIEWPORT_DEFAULT = 'width=device-width, initial-scale=1, viewport-fit=cover';
+const VIEWPORT_HOME = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+
+// Bloque le zoom à deux doigts uniquement sur l'écran d'accueil.
+function setHomeZoomLock(locked) {
+  const meta = document.querySelector('meta[name="viewport"]');
+  if (meta) meta.setAttribute('content', locked ? VIEWPORT_HOME : VIEWPORT_DEFAULT);
+}
+
+// Empêche le pincement natif tant que l'accueil est affiché.
+function preventHomePinch(e) {
+  if (document.body.classList.contains('home-screen')) e.preventDefault();
+}
+
 // Affiche un écran et mémorise la navigation.
 function show(id) {
   if (!goingBack && current && current !== id) navStack.push(current);
@@ -113,6 +127,7 @@ function show(id) {
   document.getElementById(id).classList.remove('hidden');
   document.getElementById('backBtn').classList.toggle('hidden', id === 'home');
   document.body.classList.toggle('home-screen', id === 'home');
+  setHomeZoomLock(id === 'home');
   if (id !== 'setup') cancelEventTipHold();
   if (id === 'setup') renderSetup();
   if (id === 'game') renderGame();
@@ -1144,6 +1159,12 @@ if (document.getElementById('home')) {
   const saved = localStorage.getItem('loveletter');
   if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; gameId = s.gameId || null; }
   openSharedGame();
+  setHomeZoomLock(document.body.classList.contains('home-screen'));
+  document.addEventListener('gesturestart', preventHomePinch, { passive: false });
+  document.addEventListener('gesturechange', preventHomePinch, { passive: false });
+  document.addEventListener('touchmove', e => {
+    if (document.body.classList.contains('home-screen') && e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
 }
 // Autorise l'actualisation par geste seulement sur mobile.
 function rankingPullEnabled() {
