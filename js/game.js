@@ -916,7 +916,7 @@ window.addEventListener('hashchange', openSharedGame);
 // Revient en arrière après un geste de balayage.
 function swipeBack() {
   if (!document.getElementById('home')) {
-    location.href = document.getElementById('historyList') ? 'patch-menu.html' : 'index.html';
+    location.href = (document.getElementById('historyList') || document.getElementById('faqList')) ? 'patch-menu.html' : 'index.html';
     return;
   }
   if (current === 'home') return;
