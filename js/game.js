@@ -508,6 +508,10 @@ function formatHistoryDate(value) {
 
 let historyEntries = [];
 let historyFilter = '';
+let historyReady = false;
+let latestHistoryKey = '';
+let historyBannerTimer = null;
+const HISTORY_SEEN_KEY = 'loveletter-history-seen';
 
 // Liste les gagnants distincts présents dans l'historique.
 function historyWinners() {
@@ -578,6 +582,47 @@ function paintHistory(entries) {
   }).join('');
 }
 
+// Construit une clé stable pour la partie la plus récente.
+function historyEntryKey(entry) {
+  return historyDateValue(entry && entry.date) + '|' + String(entry && entry.gagnant || '');
+}
+
+// Affiche brièvement le gagnant de la dernière partie.
+function showHistoryWinnerBanner(name) {
+  const banner = document.getElementById('historyBanner');
+  if (!banner || !name) return;
+  banner.textContent = name + ' ' + t('historyWon');
+  banner.dataset.winner = name;
+  banner.classList.remove('hidden');
+  clearTimeout(historyBannerTimer);
+  historyBannerTimer = setTimeout(() => banner.classList.add('hidden'), 4000);
+}
+
+// Annonce seulement le gagnant le plus récent, s'il s'agit d'une nouvelle partie.
+function noteHistoryWinner(entries) {
+  if (!document.getElementById('historyBanner')) return;
+  const latest = entries.slice().sort((a, b) => historyDateValue(b.date) - historyDateValue(a.date))[0];
+  if (!latest || !latest.gagnant) {
+    historyReady = true;
+    return;
+  }
+  const key = historyEntryKey(latest);
+  const seen = sessionStorage.getItem(HISTORY_SEEN_KEY);
+  if (!historyReady) {
+    historyReady = true;
+    latestHistoryKey = key;
+    if (seen !== key) {
+      sessionStorage.setItem(HISTORY_SEEN_KEY, key);
+      showHistoryWinnerBanner(latest.gagnant);
+    }
+    return;
+  }
+  if (key === latestHistoryKey) return;
+  latestHistoryKey = key;
+  sessionStorage.setItem(HISTORY_SEEN_KEY, key);
+  showHistoryWinnerBanner(latest.gagnant);
+}
+
 // Écoute l'historique en direct.
 function listenHistory() {
   if (!document.getElementById('historyList')) return;
@@ -589,6 +634,7 @@ function listenHistory() {
     historyRef().orderBy('date', 'desc').onSnapshot(snapshot => {
       const entries = [];
       snapshot.forEach(doc => entries.push(doc.data() || {}));
+      noteHistoryWinner(entries);
       paintHistory(entries);
     }, () => {
       const list = document.getElementById('historyList');
@@ -1200,4 +1246,8 @@ window.addEventListener('loveletter-lang', () => {
     if (add) add.textContent = t('addName');
   }
   if (document.getElementById('historyList')) paintHistory(historyEntries);
+  const banner = document.getElementById('historyBanner');
+  if (banner && banner.dataset.winner && !banner.classList.contains('hidden')) {
+    banner.textContent = banner.dataset.winner + ' ' + t('historyWon');
+  }
 });
