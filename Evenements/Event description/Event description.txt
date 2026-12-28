@@ -1,0 +1,105 @@
+Les événements
+
+0. Decret Royal
+
+Le souverain impose son autorité.
+
+Effet : Round appliquant les règles classiques.
+
+
+1. Carnaval des Masques
+
+Au carnaval, les apparences sont trompeuses. Les plus modestes peuvent parfois devenir les grands vainqueurs.
+
+Effet : À la fin du round, le joueur possédant la carte de plus faible valeur remporte le jeton, au lieu du joueur possédant la carte de plus forte valeur.
+
+
+
+2. Le Grand Tournoi
+
+Les prétendants rivalisent pour démontrer leur prestige et leur valeur auprès de la cour.
+
+Effet :À la fin du round, chaque joueur encore en jeu additionne les valeurs de ses trois dernières cartes jouées. Le joueur ayant le total le plus élevé remporte le jeton.
+
+
+3.La Chasse aux Nobles
+
+
+Le roi souhaite faire tomber les plus puissants de son royaume. Nul ne peut prétendre au trône sans prendre de risques.
+
+Effet : À la fin du round, le joueur possédant la carte de plus forte valeur est éliminé de la course à la victoire. Le joueur ayant la deuxième plus forte valeur remporte le jeton.
+
+
+
+
+4. Le Marché Noir
+
+Dans les ruelles sombres, chacun peut se débarrasser d'un mauvais tirage et tenter sa chance auprès de mystérieux marchands.
+
+Effet : Au début du round, après avoir reçu sa première carte, chaque joueur peut choisir de la défausser pour en piocher une nouvelle. Cette possibilité n'est utilisable qu'une seule fois par joueur.
+
+
+
+5. Mariage Royal
+
+
+Deux nobles sont unis par un mariage arrangé. Désormais, leurs destins sont liés : la fortune de l'un devient celle de l'autre.
+
+Effet : Au début du round, deux joueurs sont désignés aléatoirement comme mariés. Si l'un des deux remporte le round, son partenaire remporte également le jeton. Si l'un des deux est éliminé, l'autre subit le même sort.
+
+
+6. Foire des Voyageurs.
+
+De passage dans le royaume, les voyageurs installent leurs étals et proposent des échanges que nul ne saurait refuser.
+
+Effet : Chaque fois qu'un joueur est éliminé, celui-ci peut choisir un joueur pour le forcer à échanger sa carte avec un autre joueur.
+
+
+
+7. Faveur de la Princesse
+
+
+Deux missives ont été confiées à la cour. Celui qui saura gagner les faveurs de la princesse recevra une récompense exceptionnelle.
+
+Effet : Le vainqueur du round remporte 2 jetons au lieu d'un seul.
+
+
+
+
+8. La Guerre de Succession
+
+
+Le royaume sombre dans le chaos. Pour accéder au trône, il ne suffit plus d'être puissant : il faut éliminer ses rivaux.
+
+Effet : À la fin du round, le joueur ayant éliminé le plus d'adversaires remporte le jeton, quelle que soit la valeur de sa carte en main ou même s'il a été éliminé. Le décompte habituel des cartes ne s'applique pas.
+
+
+
+9. La Protection Royale
+
+Le roi accorde sa protection au noble qui se distingue par sa puissance. Pour un temps, nul ne pourra l'atteindre.
+
+Effet : À la fin du premier tour, le joueur ayant posé la carte de plus forte valeur bénéficie d'une immunité contre tous les effets des cartes adverses jusqu'à la fin du tour suivant.
+
+
+
+10. Le Pacte des Ombres
+Dans l'ombre, certains nobles préfèrent s'entendre plutôt que s'affronter.
+
+Effet : Au début du round, chaque joueur choisit secrètement un autre joueur. Si deux joueurs se choisissent mutuellement, ils sont protégés contre les effets de ciblage l'un de l'autre pendant ce round.
+
+
+11. La Fortune du Destin
+La fortune sourit parfois aux audacieux, mais le destin reste imprévisible.
+
+Effet : Au début du round, une valeur de carte est tirée au hasard. Le joueur qui possède cette valeur à la fin du round remporte le jeton, indépendamment des autres cartes. Le décompte habituel des cartes ne s'applique pas.
+
+
+12. Disgrâce Royale
+À la cour, les faveurs peuvent être aussi éphémères que cruelles. Un prétendant victorieux peut préférer voir son rival perdre ses privilèges plutôt que d'accroître les siens.
+
+Effet : À la fin du round, le vainqueur peut choisir de renoncer à son jeton de faveur pour défausser tous les jetons de faveur d'un autre joueur.
+
+
+
+
