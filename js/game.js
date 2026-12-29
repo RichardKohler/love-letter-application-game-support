@@ -130,8 +130,6 @@ function show(id) {
   ['home','setup','game','join','rulesPage','gameRulesPage'].forEach(s => document.getElementById(s).classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
   document.getElementById('backBtn').classList.toggle('hidden', id === 'home');
-  const resetBtn = document.getElementById('resetBtn');
-  if (resetBtn) resetBtn.classList.toggle('hidden', id !== 'game');
   document.body.classList.toggle('home-screen', id === 'home');
   setHomeZoomLock(id === 'home');
   if (id !== 'setup') cancelEventTipHold();

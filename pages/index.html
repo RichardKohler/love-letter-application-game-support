@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=guildes-reset">
+<link rel="stylesheet" href="../css/styles.css?v=reset-png">
 <script src="../js/i18n.js?v=guildes-reset"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -64,7 +64,6 @@
   </div>
 </div>
 <button id="backBtn" class="back-arrow hidden" onclick="goBack()" aria-label="Retour" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-<button id="resetBtn" class="reset-game hidden" type="button" onclick="resetGame()" aria-label="Remettre la partie à zéro" data-i18n-aria="resetGame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M20 5v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
   <h1>Love Letter</h1>
   <p class="home-extension" data-i18n="subtitle">Faveurs &amp; Trahisons</p>
@@ -94,7 +93,10 @@
 
   <section id="game" class="hidden">
     <div id="drawnEvent" class="drawn-event hidden"></div>
-    <h2 data-i18n="cardsInPlay">Cartes encore en jeu</h2>
+    <div class="game-head">
+      <h2 data-i18n="cardsInPlay">Cartes encore en jeu</h2>
+      <button id="resetBtn" class="reset-game" type="button" onclick="resetGame()" aria-label="Remettre la partie à zéro" data-i18n-aria="resetGame"><img src="../assets/Reset.png?v=1" alt=""></button>
+    </div>
     <div class="total" id="gameTotal"></div>
     <div id="gameList"></div>
     <p id="winnerAnnounce" class="winner-announce hidden" role="status"></p>
@@ -127,6 +129,6 @@
     <button class="big ghost" onclick="show(backTo)" data-i18n="back">Retour</button>
   </section>
 </main>
-<script src="../js/game.js?v=guildes-reset"></script>
+<script src="../js/game.js?v=reset-align"></script>
 </body>
 </html>
