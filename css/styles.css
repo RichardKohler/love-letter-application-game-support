@@ -233,11 +233,11 @@ html.font-grand { --font-scale: 1.2; }
   input[type="checkbox"] { width: 22px; height: 22px; padding: 0; accent-color: #7a1f3d; flex-shrink: 0; }
   .hidden { display: none; }
   .bar { display: flex; flex-wrap: wrap; gap: 8px; }
-  .bar button { flex: 1 1 calc(50% - 4px); padding: 16px 12px; font-size: 1.05rem; background: #e2cf9f; }
+  .bar button { flex: 1 1 calc(50% - 4px); padding: 16px 12px; font-size: 1.05rem; background: #e2cf9f; color: #3b1d1d; }
   .bar .home-return { flex: 1 1 100%; background: #7a1f3d; color: #fff; }
-  /* Mobile : libellés blancs sur Copier le lien et Règles. */
+  /* Mobile : Copier le lien et Règles gardent le fond beige, avec le texte brun de Rejoindre une partie. */
   @media (max-width: 700px) {
-    #game .bar button:not(.home-return) { background: #e2cf9f; color: #fff; }
+    #game .bar button:not(.home-return) { background: #e2cf9f; color: #3b1d1d; }
   }
   .rules-all { display: flex; align-items: center; gap: 8px; margin: 8px 0 12px; }
   input { width: 100%; padding: 12px; font: inherit; border-radius: 10px; border: 1px solid #b89c5f; }
