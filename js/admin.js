@@ -289,7 +289,7 @@ function deleteAdminPlayer(playerIndex) {
       const nextGuilds = guilds.map(guild => {
         guild.membres = guild.membres.filter(member => member.nom.toLowerCase() !== current.nom.toLowerCase());
         guild.trophees = guild.trophees || {};
-        ['clown', 'second', 'killer'].forEach(key => {
+        ['clown', 'second', 'killer', 'tank'].forEach(key => {
           if (String(guild.trophees[key] || '').toLowerCase() === current.nom.toLowerCase()) guild.trophees[key] = '';
         });
         return guild;
