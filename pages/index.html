@@ -19,9 +19,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=presets13">
+<link rel="stylesheet" href="../css/styles.css?v=jetons">
 <script src="../js/cards.js?v=presets7"></script>
-<script src="../js/i18n.js?v=presets7"></script>
+<script src="../js/i18n.js?v=jetons"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -57,6 +57,11 @@
         <input id="guildNewEmoji" type="text" inputmode="text" maxlength="8" placeholder="Ou coller un emoji" data-i18n-placeholder="guildEmojiCustom">
         <button type="button" onclick="addGuild()" data-i18n="createGuild">Créer la guilde</button>
       </div>
+      <details id="tokenResults" class="advanced-results">
+        <summary data-i18n="tokensTitle">Renseigner les jetons</summary>
+        <p class="advanced-help" data-i18n="tokensHelp">Jetons de faveur gagnés par chaque membre de la guilde pendant cette partie.</p>
+        <div id="winnerTokenList" class="token-list"></div>
+      </details>
       <details id="advancedResults" class="advanced-results">
         <summary data-i18n="advancedResults">Résultats avancés</summary>
         <p class="advanced-help" data-i18n="advancedHelp">Ces trophées concernent la guilde choisie et remplacent ceux de la partie précédente.</p>
@@ -192,7 +197,7 @@
   </section>
 </main>
 <script src="../js/tips.js?v=presets7"></script>
-<script src="../js/game.js?v=rank-load"></script>
+<script src="../js/game.js?v=jetons"></script>
 <script src="../js/configs.js?v=presets7"></script>
 </body>
 </html>

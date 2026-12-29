@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=tank">
+<link rel="stylesheet" href="../css/styles.css?v=jetons">
 <script src="../js/cards.js?v=presets7"></script>
-<script src="../js/i18n.js?v=guild-add"></script>
+<script src="../js/i18n.js?v=victoires"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -46,18 +46,19 @@
       <tr>
         <th data-i18n="rank">Rang</th>
         <th data-i18n="player">Joueur</th>
-        <th data-i18n="score">Score</th>
+        <th data-i18n="score">Victoires</th>
+        <th data-i18n="tokens">Jetons</th>
       </tr>
     </thead>
     <tbody id="rankingBody">
       <tr>
-        <td class="ranking-empty" colspan="3" data-i18n="loading">Chargement…</td>
+        <td class="ranking-empty" colspan="4" data-i18n="loading">Chargement…</td>
       </tr>
     </tbody>
   </table>
   <div id="guildRankings"></div>
   <a class="big ghost" href="index.html" data-i18n="backHome">Retour à l'accueil</a>
 </main>
-<script src="../js/game.js?v=rank-load"></script>
+<script src="../js/game.js?v=victoires"></script>
 </body>
 </html>

@@ -43,6 +43,8 @@ let selectedWinner = null;
 let selectedGuild = null;
 let winnerPlayers = [];
 let winnerGuilds = [];
+let winnerTokenNames = [];
+let winnerTokenCounts = {};
 let selectedGuildEmoji = GUILD_EMOJIS[0];
 let stopListen = null;
 let applyingRemote = false;
@@ -464,7 +466,12 @@ function normalizePlayers(list) {
     if (seen[key]) return;
     seen[key] = true;
     const score = Number(item && item.score);
-    out.push({ nom, score: Number.isFinite(score) ? score : 0 });
+    const jetons = Number(item && item.jetons);
+    out.push({
+      nom,
+      score: Number.isFinite(score) ? score : 0,
+      jetons: Number.isFinite(jetons) && jetons > 0 ? Math.floor(jetons) : 0
+    });
   });
   return out;
 }
@@ -560,7 +567,7 @@ function normalizeTrophees(value) {
 function ensureGuildMember(guild, name) {
   if (!guild || !name) return;
   const member = guild.membres.find(item => item.nom.toLowerCase() === name.toLowerCase());
-  if (!member) guild.membres.push({ nom: name, score: 0 });
+  if (!member) guild.membres.push({ nom: name, score: 0, jetons: 0 });
 }
 
 // Remet les trophées en jeu, puis attribue ceux de la partie.
@@ -609,7 +616,7 @@ function addGuildWin(guilds, guildName, winnerName) {
   if (!guild) return guilds;
   const member = guild.membres.find(item => item.nom.toLowerCase() === winnerName.toLowerCase());
   if (member) member.score += 1;
-  else guild.membres.push({ nom: winnerName, score: 1 });
+  else guild.membres.push({ nom: winnerName, score: 1, jetons: 0 });
   return guilds;
 }
 
@@ -832,6 +839,91 @@ function fillGuildSelect(guilds, selected) {
   onGuildSelect();
 }
 
+// Lit le total de jetons d'un joueur.
+function tokenCount(player) {
+  const value = Number(player && player.jetons);
+  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+// Ajoute les jetons de la partie au classement général et à la guilde.
+function applyWinnerTokens(players, guild, tokens) {
+  Object.keys(tokens || {}).forEach(name => {
+    const add = Number(tokens[name]);
+    if (!name || !Number.isFinite(add) || add <= 0) return;
+    const key = name.toLowerCase();
+    let player = players.find(item => item.nom.toLowerCase() === key);
+    if (!player) {
+      player = { nom: name, score: 0, jetons: 0 };
+      players.push(player);
+    }
+    player.jetons = tokenCount(player) + Math.floor(add);
+    if (!guild) return;
+    ensureGuildMember(guild, player.nom);
+    const member = guild.membres.find(item => item.nom.toLowerCase() === key);
+    if (member) member.jetons = tokenCount(member) + Math.floor(add);
+  });
+}
+
+// Liste les membres dont on peut renseigner les jetons.
+function winnerTokenMembers() {
+  const names = [];
+  const seen = {};
+  const guild = (winnerGuilds || []).find(item => item.nom === selectedGuild);
+  const source = [];
+  if (guild) guild.membres.forEach(member => source.push(member.nom));
+  if (selectedWinner) source.push(selectedWinner);
+  source.forEach(nom => {
+    const key = String(nom || '').trim().toLowerCase();
+    if (!key || seen[key]) return;
+    seen[key] = true;
+    names.push(String(nom).trim());
+  });
+  return names;
+}
+
+// Dessine les compteurs de jetons de la partie.
+function fillWinnerTokens() {
+  const box = document.getElementById('winnerTokenList');
+  if (!box) return;
+  if (!selectedGuild) {
+    winnerTokenNames = [];
+    box.innerHTML = '<p class="token-empty">' + t('tokensNeedGuild') + '</p>';
+    return;
+  }
+  winnerTokenNames = winnerTokenMembers();
+  if (!winnerTokenNames.length) {
+    box.innerHTML = '<p class="token-empty">' + t('guildNoPlayers') + '</p>';
+    return;
+  }
+  box.innerHTML = winnerTokenNames.map((nom, index) => {
+    const key = nom.toLowerCase();
+    if (winnerTokenCounts[key] == null) winnerTokenCounts[key] = 0;
+    return '<div class="token-row"><span>' + escapeHtml(nom) + '</span><div class="ctrl">' +
+      '<button type="button" onclick="changeWinnerToken(' + index + ',-1)">−</button>' +
+      '<span>' + winnerTokenCounts[key] + '</span>' +
+      '<button type="button" onclick="changeWinnerToken(' + index + ',1)">+</button>' +
+      '</div></div>';
+  }).join('');
+}
+
+// Modifie les jetons saisis pour un membre, sans descendre sous zéro.
+function changeWinnerToken(index, delta) {
+  const nom = winnerTokenNames[index];
+  if (!nom) return;
+  const key = nom.toLowerCase();
+  winnerTokenCounts[key] = Math.max(0, (winnerTokenCounts[key] || 0) + delta);
+  fillWinnerTokens();
+}
+
+// Relit les jetons saisis pour la partie en cours.
+function readWinnerTokens() {
+  const tokens = {};
+  winnerTokenNames.forEach(nom => {
+    tokens[nom] = Math.max(0, winnerTokenCounts[nom.toLowerCase()] || 0);
+  });
+  return tokens;
+}
+
 // Construit les lignes d'un tableau de classement.
 function rankingRows(players, trophees) {
   const sorted = players.slice().sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, getLang()));
@@ -841,7 +933,7 @@ function rankingRows(players, trophees) {
     const crown = !allZero && topScore !== null && p.score === topScore
       ? '<span class="rank-crown" aria-hidden="true">👑</span>'
       : '';
-    return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(p.nom) + crown + trophyMarks(p.nom, trophees) + '</td><td>' + p.score + '</td></tr>';
+    return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(p.nom) + crown + trophyMarks(p.nom, trophees) + '</td><td>' + p.score + '</td><td>' + tokenCount(p) + '</td></tr>';
   }).join('');
 }
 
@@ -897,14 +989,14 @@ function paintGuildRankings(guilds) {
   box.innerHTML = '<h2 class="page-heading">' + t('rankingGuilds') + '</h2>' + rankingGuilds.map((guild, index) => {
     const rows = guild.membres.length
       ? rankingRows(guild.membres, guild.trophees)
-      : '<tr><td class="ranking-empty" colspan="3">' + t('guildNoPlayers') + '</td></tr>';
+      : '<tr><td class="ranking-empty" colspan="4">' + t('guildNoPlayers') + '</td></tr>';
     return '<section class="guild-ranking">' +
       '<div class="guild-ranking-head">' +
       '<h3>' + escapeHtml(guild.emoji + ' ' + guild.nom + ' ' + guild.emoji) + '</h3>' +
       '<button class="guild-add" type="button" onclick="openGuildMemberPopup(' + index + ')" aria-label="' + t('guildAddMember') + '">+</button>' +
       '</div>' +
       '<table class="ranking"><thead><tr>' +
-      '<th>' + t('rank') + '</th><th>' + t('player') + '</th><th>' + t('score') + '</th>' +
+      '<th>' + t('rank') + '</th><th>' + t('player') + '</th><th>' + t('score') + '</th><th>' + t('tokens') + '</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table></section>';
   }).join('');
 }
@@ -946,9 +1038,9 @@ function addGuildMember() {
       showToast(t('guildMemberExists'));
       return;
     }
-    guild.membres.push({ nom, score: 0 });
+    guild.membres.push({ nom, score: 0, jetons: 0 });
     if (!players.some(player => player.nom.toLowerCase() === nom.toLowerCase())) {
-      players.push({ nom, score: 0 });
+      players.push({ nom, score: 0, jetons: 0 });
     }
     return savePlayers(players).then(() => saveGuilds(guilds)).then(() => {
       closeGuildMemberPopup();
@@ -1018,6 +1110,11 @@ function openWinner() {
   fillGuildEmojiPick();
   const advanced = document.getElementById('advancedResults');
   if (advanced) advanced.open = false;
+  const tokens = document.getElementById('tokenResults');
+  if (tokens) tokens.open = false;
+  winnerTokenNames = [];
+  winnerTokenCounts = {};
+  fillWinnerTokens();
   ['trophyClown', 'trophySecond', 'trophyKiller', 'trophyTank', 'trophyMastermind'].forEach(id => {
     const select = document.getElementById(id);
     if (select) select.value = '';
@@ -1029,6 +1126,7 @@ function openWinner() {
     fillWinnerSelect(players);
     fillGuildSelect(guilds);
     fillTrophySelects(players, guilds);
+    fillWinnerTokens();
   });
 }
 
@@ -1042,6 +1140,7 @@ function onWinnerSelect() {
   box.classList.toggle('hidden', !adding);
   selectedWinner = adding ? null : select.value;
   fillTrophySelects(winnerPlayers, winnerGuilds);
+  fillWinnerTokens();
   if (adding && input) input.focus();
 }
 
@@ -1055,6 +1154,7 @@ function onGuildSelect() {
   box.classList.toggle('hidden', !adding);
   selectedGuild = adding ? null : select.value;
   fillTrophySelects(winnerPlayers, winnerGuilds);
+  fillWinnerTokens();
   if (adding) {
     fillGuildEmojiPick();
     if (input) input.focus();
@@ -1076,8 +1176,9 @@ function addWinnerName() {
       if (input) input.value = '';
       return;
     }
-    players.push({ nom, score: 0 });
+    players.push({ nom, score: 0, jetons: 0 });
     return savePlayers(players).then(() => {
+      winnerPlayers = players;
       fillWinnerSelect(players, nom);
       if (input) input.value = '';
       renderRanking();
@@ -1143,11 +1244,12 @@ function confirmWinner() {
   Promise.all([loadPlayers(), loadGuilds()]).then(([players, guilds]) => {
     const player = players.find(item => item.nom.toLowerCase() === winnerName.toLowerCase());
     if (player) player.score += 1;
-    else players.push({ nom: winnerName, score: 1 });
+    else players.push({ nom: winnerName, score: 1, jetons: 0 });
     chosenGuild = guilds.find(item => item.nom.toLowerCase() === guildName.toLowerCase()) || null;
     if (!chosenGuild) return Promise.reject(new Error('guilde manquante'));
     addGuildWin(guilds, guildName, winnerName);
     chosenGuild = guilds.find(item => item.nom.toLowerCase() === guildName.toLowerCase()) || chosenGuild;
+    applyWinnerTokens(players, chosenGuild, readWinnerTokens());
     setGuildTrophees(chosenGuild, {
       clown: readTrophySelect('trophyClown'),
       second: readTrophySelect('trophySecond'),

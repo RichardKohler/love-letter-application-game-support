@@ -200,9 +200,18 @@ html.font-grand { --font-scale: 1.2; }
   .admin-guild-members { margin: 6px 0 0; color: #7a5a4a; }
   .ranking { width: 100%; border-collapse: collapse; background: #fff8e6; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.2); margin: 12px 0 16px; }
   .ranking th, .ranking td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #e2cf9f; }
+  @media (max-width: 700px) {
+    .ranking th, .ranking td { padding: 10px 6px; }
+    .ranking td:first-child, .ranking th:first-child { width: 44px; }
+  }
   .ranking th { color: #7a1f3d; }
   .ranking td:first-child, .ranking th:first-child { width: 64px; text-align: center; }
+  .ranking td:nth-child(3), .ranking th:nth-child(3),
   .ranking td:last-child, .ranking th:last-child { text-align: right; }
+  .token-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 4px; }
+  .token-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .token-row span { color: #3b1d1d; }
+  .token-empty { margin: 8px 0 0; color: #7a5a4a; }
   .ranking tbody tr:last-child td { border-bottom: none; }
   .ranking-empty { text-align: center; color: #7a5a4a; }
   .rank-crown { display: inline-block; margin-left: 6px; line-height: 1; vertical-align: middle; transform: translateY(-3px); }

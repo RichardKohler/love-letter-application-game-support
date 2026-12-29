@@ -374,6 +374,15 @@ function adminScoreCtrl(kind, playerIndex, guildIndex, score) {
     '</div>';
 }
 
+// Construit les boutons moins / plus des jetons.
+function adminTokenCtrl(kind, playerIndex, guildIndex, jetons) {
+  return '<div class="ctrl">' +
+    '<button type="button" onclick="changeAdminTokens(\'' + kind + '\',' + playerIndex + ',' + guildIndex + ',-1)">−</button>' +
+    '<span>' + jetons + '</span>' +
+    '<button type="button" onclick="changeAdminTokens(\'' + kind + '\',' + playerIndex + ',' + guildIndex + ',1)">+</button>' +
+    '</div>';
+}
+
 // Dessine les joueurs, leurs scores de guilde et la suppression.
 function paintAdminPlayers(players, guilds) {
   const list = document.getElementById('adminPlayerList');
@@ -389,12 +398,15 @@ function paintAdminPlayers(players, guilds) {
       const member = guild.membres.find(item => item.nom.toLowerCase() === player.nom.toLowerCase());
       if (!member) return '';
       return '<div class="admin-score-row"><span>' + escapeHtml(guild.emoji + ' ' + guild.nom) + '</span>' +
-        adminScoreCtrl('guild', playerIndex, guildIndex, member.score) + '</div>';
+        adminScoreCtrl('guild', playerIndex, guildIndex, member.score) + '</div>' +
+        '<div class="admin-score-row"><span>' + escapeHtml(guild.emoji + ' ' + guild.nom) + ' · ' + t('adminGuildTokens') + '</span>' +
+        adminTokenCtrl('guild', playerIndex, guildIndex, tokenCount(member)) + '</div>';
     }).join('');
     return '<article class="admin-player">' +
       '<div class="admin-player-head"><b>' + escapeHtml(player.nom) + '</b>' +
       '<button class="admin-minus" type="button" onclick="deleteAdminPlayer(' + playerIndex + ')" aria-label="' + t('adminDeletePlayer') + '">−</button></div>' +
       '<div class="admin-score-row"><span>' + t('adminGeneralScore') + '</span>' + adminScoreCtrl('general', playerIndex, -1, player.score) + '</div>' +
+      '<div class="admin-score-row"><span>' + t('adminGeneralTokens') + '</span>' + adminTokenCtrl('general', playerIndex, -1, tokenCount(player)) + '</div>' +
       (guildRows || '<p class="admin-guild-members">' + t('adminNoGuild') + '</p>') +
       '</article>';
   }).join('');
@@ -440,6 +452,37 @@ function changeAdminScore(kind, playerIndex, guildIndex, delta) {
       renderAdminPlayers();
     });
   }).catch(() => showAdminToast(t('adminScoreFail')));
+}
+
+// Modifie les jetons généraux ou les jetons d'une guilde.
+function changeAdminTokens(kind, playerIndex, guildIndex, delta) {
+  const current = adminPlayers[playerIndex];
+  if (!current) return;
+  if (kind === 'general') {
+    loadPlayers().then(players => {
+      const player = players.find(item => item.nom.toLowerCase() === current.nom.toLowerCase());
+      if (!player) return;
+      player.jetons = Math.max(0, tokenCount(player) + delta);
+      return savePlayers(players).then(() => {
+        showAdminToast(t('adminTokensSaved'));
+        renderAdminPlayers();
+      });
+    }).catch(() => showAdminToast(t('adminTokensFail')));
+    return;
+  }
+  const currentGuild = adminGuilds[guildIndex];
+  if (!currentGuild) return;
+  loadGuilds().then(guilds => {
+    const guild = guilds.find(item => item.id === currentGuild.id);
+    if (!guild) return;
+    const member = guild.membres.find(item => item.nom.toLowerCase() === current.nom.toLowerCase());
+    if (!member) return;
+    member.jetons = Math.max(0, tokenCount(member) + delta);
+    return saveGuilds(guilds).then(() => {
+      showAdminToast(t('adminTokensSaved'));
+      renderAdminPlayers();
+    });
+  }).catch(() => showAdminToast(t('adminTokensFail')));
 }
 
 // Demande confirmation puis retire le joueur de tous les classements.
