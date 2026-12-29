@@ -7,6 +7,8 @@ const CONFIG_MAX_PLAYERS = 12;
 let deckConfigs = [];
 let configCounts = typeof ALL !== 'undefined' ? ALL.map(() => 0) : [];
 let configEventsOpen = false;
+let configBaseSetupOpen = true;
+let configExtSetupOpen = true;
 let configSymbol = CONFIG_SYMBOLS[0];
 let configPlayersMin = 2;
 let configPlayersMax = 4;
@@ -227,6 +229,19 @@ function changeConfigCount(i, delta) {
   renderConfigEditor();
 }
 
+// Construit un bloc pliable de l'éditeur de préconfiguration.
+function configSetupSection(id, title, body, open) {
+  return '<details class="setup-section" id="' + id + '"' + (open ? ' open' : '') + ' ontoggle="onConfigSetupSectionToggle(this)">' +
+    '<summary class="rules-section">' + title + '</summary>' +
+    '<div class="setup-section-body">' + body + '</div></details>';
+}
+
+// Mémorise si le jeu de base ou l'extension est plié dans l'éditeur.
+function onConfigSetupSectionToggle(el) {
+  if (el.id === 'configSetupBase') configBaseSetupOpen = el.open;
+  if (el.id === 'configSetupExt') configExtSetupOpen = el.open;
+}
+
 // Dessine l'éditeur de cartes de la page de création.
 function renderConfigEditor() {
   const list = document.getElementById('configSetupList');
@@ -234,10 +249,8 @@ function renderConfigEditor() {
   if (!list.dataset.ready) {
     const v2 = EXT_V2.map((r, i) => ({ r, i })).sort((a, b) => a.r.v - b.r.v || locCard(a.r).name.localeCompare(locCard(b.r).name, getLang()));
     list.innerHTML =
-      '<h3 class="rules-section">' + t('baseGame') + '</h3>' +
-      ROLES.map((r, i) => configSetupRow(r, i)).join('') +
-      '<h3 class="rules-section">' + t('setupExpansion') + '</h3>' +
-      v2.map(({ r, i }) => configSetupRow(r, ROLES.length + i)).join('') +
+      configSetupSection('configSetupBase', t('baseGame'), ROLES.map((r, i) => configSetupRow(r, i)).join(''), configBaseSetupOpen) +
+      configSetupSection('configSetupExt', t('setupExpansion'), v2.map(({ r, i }) => configSetupRow(r, ROLES.length + i)).join(''), configExtSetupOpen) +
       '<div class="events-head"><input type="checkbox" id="configEventsEnabled" onchange="toggleConfigEventsEnabled(this.checked)"><h3>' + t('events') + '</h3></div>' +
       '<div id="configEventsSetup" class="hidden">' +
       EVENTS.map((r, i) => configEventRow(r, EVENT_START + i)).join('') +
