@@ -558,7 +558,8 @@ function normalizeTrophees(value) {
     clown: String(src.clown || '').trim(),
     second: String(src.second || '').trim(),
     killer: String(src.killer || '').trim(),
-    tank: String(src.tank || '').trim()
+    tank: String(src.tank || '').trim(),
+    mastermind: String(src.mastermind || '').trim()
   };
 }
 
@@ -573,7 +574,7 @@ function ensureGuildMember(guild, name) {
 function setGuildTrophees(guild, trophees) {
   if (!guild) return;
   guild.trophees = normalizeTrophees(trophees);
-  ['clown', 'second', 'killer', 'tank'].forEach(key => {
+  ['clown', 'second', 'killer', 'tank', 'mastermind'].forEach(key => {
     if (guild.trophees[key]) ensureGuildMember(guild, guild.trophees[key]);
   });
 }
@@ -599,7 +600,7 @@ function fillTrophySelects(players, guilds) {
     seen[key] = true;
     names.push(String(nom).trim());
   });
-  ['trophyClown', 'trophySecond', 'trophyKiller', 'trophyTank'].forEach(id => {
+  ['trophyClown', 'trophySecond', 'trophyKiller', 'trophyTank', 'trophyMastermind'].forEach(id => {
     const select = document.getElementById(id);
     if (!select) return;
     const current = select.value;
@@ -860,6 +861,7 @@ function trophyMarks(name, trophees) {
   if (current.second && current.second.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophySecond') + '">🥈</span>';
   if (current.killer && current.killer.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyKiller') + '">🗡️</span>';
   if (current.tank && current.tank.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyTank') + '">🛡️</span>';
+  if (current.mastermind && current.mastermind.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyMastermind') + '">🧠</span>';
   return html;
 }
 
@@ -871,6 +873,7 @@ function historyTropheeHtml(trophees) {
   if (current.second) lines.push('🥈 ' + t('trophySecond') + ' : ' + current.second);
   if (current.killer) lines.push('🗡️ ' + t('trophyKiller') + ' : ' + current.killer);
   if (current.tank) lines.push('🛡️ ' + t('trophyTank') + ' : ' + current.tank);
+  if (current.mastermind) lines.push('🧠 ' + t('trophyMastermind') + ' : ' + current.mastermind);
   if (!lines.length) return '';
   return lines.map(line => '<p>' + escapeHtml(line) + '</p>').join('');
 }
@@ -957,7 +960,7 @@ function openWinner() {
   fillGuildEmojiPick();
   const advanced = document.getElementById('advancedResults');
   if (advanced) advanced.open = false;
-  ['trophyClown', 'trophySecond', 'trophyKiller', 'trophyTank'].forEach(id => {
+  ['trophyClown', 'trophySecond', 'trophyKiller', 'trophyTank', 'trophyMastermind'].forEach(id => {
     const select = document.getElementById(id);
     if (select) select.value = '';
   });
@@ -1091,7 +1094,8 @@ function confirmWinner() {
       clown: readTrophySelect('trophyClown'),
       second: readTrophySelect('trophySecond'),
       killer: readTrophySelect('trophyKiller'),
-      tank: readTrophySelect('trophyTank')
+      tank: readTrophySelect('trophyTank'),
+      mastermind: readTrophySelect('trophyMastermind')
     });
     return savePlayers(players).then(() => saveGuilds(guilds));
   }).then(() => {

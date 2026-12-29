@@ -1,6 +1,9 @@
 // Administration : mot de passe, parties, guildes et joueurs.
 const ADMIN_SESSION_KEY = 'loveletter-admin';
 const ADMIN_PASSWORD = "J'adoreboiredel'eau";
+const ADMIN_RECOVERY_EMAIL = 'richard.kohler1@gmail.com';
+const ADMIN_MAIL_KEY = 'loveletter-admin-mail';
+const ADMIN_MAIL_WAIT_MS = 120000;
 let adminConfirmAction = null;
 let adminHistoryEntries = [];
 let adminGuilds = [];
@@ -31,6 +34,29 @@ function openAdminGate() {
 function closeAdminGate() {
   const popup = document.getElementById('adminGate');
   if (popup) popup.classList.add('hidden');
+}
+
+// Envoie le mot de passe actuel uniquement à l'adresse Gmail de récupération.
+function forgotAdminPassword() {
+  const lastSent = Number(localStorage.getItem(ADMIN_MAIL_KEY) || 0);
+  if (Date.now() - lastSent < ADMIN_MAIL_WAIT_MS) {
+    showAdminToast(t('adminForgotWait'));
+    return;
+  }
+  showAdminToast(t('adminForgotSending'));
+  fetch('https://gforms.org/ajax/' + ADMIN_RECOVERY_EMAIL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      _subject: 'Love Letter : mot de passe administration',
+      _url: location.href,
+      message: 'Mot de passe administration Love Letter : ' + ADMIN_PASSWORD
+    })
+  }).then(response => response.json()).then(data => {
+    if (!data || (!data.success && !data.activation)) throw new Error('envoi refuse');
+    localStorage.setItem(ADMIN_MAIL_KEY, String(Date.now()));
+    showAdminToast(data.activation ? t('adminForgotActivate') : t('adminForgotSent'));
+  }).catch(() => showAdminToast(t('adminForgotFail')));
 }
 
 // Vérifie le mot de passe puis ouvre l'administration.
@@ -289,7 +315,7 @@ function deleteAdminPlayer(playerIndex) {
       const nextGuilds = guilds.map(guild => {
         guild.membres = guild.membres.filter(member => member.nom.toLowerCase() !== current.nom.toLowerCase());
         guild.trophees = guild.trophees || {};
-        ['clown', 'second', 'killer', 'tank'].forEach(key => {
+        ['clown', 'second', 'killer', 'tank', 'mastermind'].forEach(key => {
           if (String(guild.trophees[key] || '').toLowerCase() === current.nom.toLowerCase()) guild.trophees[key] = '';
         });
         return guild;

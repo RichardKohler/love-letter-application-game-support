@@ -248,6 +248,7 @@ html.font-grand { --font-scale: 1.2; }
   .share-box { width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: #fff8e6; border-radius: 12px; padding: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
   .share-box p { margin: 0 0 10px; }
   .share-box input { margin-bottom: 10px; }
+  .admin-forgot { display: block; width: 100%; margin: 0 0 12px; padding: 0; background: transparent; color: #7a1f3d; text-decoration: underline; font-size: 0.95rem; }
   .share-actions { display: flex; gap: 8px; }
   .share-actions button { flex: 1; padding: 12px; background: #e2cf9f; }
   .share-actions button.primary { background: #7a1f3d; color: #fff; }
