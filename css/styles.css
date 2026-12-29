@@ -244,7 +244,9 @@ html.font-grand { --font-scale: 1.2; }
   .events-head h3 { margin: 0; }
   #eventsSetup .role,
   #setupList .role,
-  #gameList .role { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #gameList .role,
+  #configSetupList .role,
+  #configEventsSetup .role { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   /* Infobulles des événements et des cartes de rôle, affichées après un appui long. */
   .event-tip { position: fixed; z-index: 50; max-width: min(375px, calc(100vw - 24px)); background: #fff8e6; color: #3b1d1d; border: 1px solid #7a1f3d; border-radius: 10px; padding: 10px 12px; box-shadow: 0 4px 14px rgba(0,0,0,.28); font-size: calc(0.95rem + 2px); line-height: 1.35; pointer-events: none; }
   .event-tip b { color: #7a1f3d; }

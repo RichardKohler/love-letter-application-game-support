@@ -12,15 +12,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=presets6">
-<script src="../js/cards.js?v=presets6"></script>
-<script src="../js/i18n.js?v=presets6"></script>
+<link rel="stylesheet" href="../css/styles.css?v=presets7">
+<script src="../js/cards.js?v=presets7"></script>
+<script src="../js/i18n.js?v=presets7"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<div id="eventTip" class="event-tip hidden" role="tooltip"></div>
 <div id="deleteConfigPopup" class="share hidden" role="dialog" aria-modal="true" aria-labelledby="deleteConfigAsk">
   <div class="share-box">
     <p id="deleteConfigAsk" data-i18n="deleteConfigAsk">Êtes-vous sûr de vouloir supprimer cette configuration ?</p>
@@ -59,6 +60,7 @@
   <div id="savedConfigList" class="config-list"></div>
   <a class="big ghost" href="patch-menu.html" data-i18n="back">Retour</a>
 </main>
-<script src="../js/configs.js?v=presets6"></script>
+<script src="../js/tips.js?v=presets7"></script>
+<script src="../js/configs.js?v=presets7"></script>
 </body>
 </html>
