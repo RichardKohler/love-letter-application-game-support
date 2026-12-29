@@ -264,6 +264,7 @@ html.font-grand { --font-scale: 1.2; }
   .setup-section summary.rules-section::-webkit-details-marker { display: none; }
   .setup-section summary.rules-section::before { content: ''; width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid #7a1f3d; flex-shrink: 0; }
   .setup-section[open] summary.rules-section::before { transform: rotate(90deg); }
+  .played-cards { margin-top: 16px; }
   .events-head { display: flex; align-items: center; gap: 10px; margin: 16px 0 8px; color: #7a1f3d; }
   .events-head h3 { margin: 0; }
   #eventsSetup .role,

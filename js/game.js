@@ -23,6 +23,7 @@ let current = 'home';
 let eventsOpen = false;
 let baseSetupOpen = true;
 let extSetupOpen = true;
+let playedCardsOpen = false;
 let drawnEvent = null;
 let gameId = null;
 const DEFAULT_PLAYERS = [
@@ -128,6 +129,7 @@ function newGame() {
   eventsOpen = false;
   baseSetupOpen = true;
   extSetupOpen = true;
+  playedCardsOpen = false;
   drawnEvent = null;
   gameId = null;
   stopGameListen();
@@ -363,17 +365,34 @@ function gameCardOrder() {
     .sort((a, b) => a.r.v - b.r.v || locCard(a.r).name.localeCompare(locCard(b.r).name, getLang()));
 }
 
+// Construit une ligne de carte encore en jeu.
+function gameCardRow(r, i) {
+  return '<div class="role' + (left[i] === 0 ? ' empty' : '') + '" data-role="' + i + '">' + imgHtml(r) +
+    '<div class="info"><b>' + r.v + ' · ' + locCard(r).name + '</b><br><small data-left="' + i + '">' + left[i] + ' ' + t('of') + ' ' + counts[i] + '</small></div>' +
+    '<div class="ctrl"><button onclick="play(' + i + ',-1)">−</button><span data-left-count="' + i + '">' + left[i] + '</span><button onclick="play(' + i + ',1)">+</button></div></div>';
+}
+
+// Mémorise si la section des cartes déjà jouées est ouverte.
+function onPlayedCardsToggle(el) {
+  playedCardsOpen = el.open;
+}
+
 // Dessine les cartes encore en jeu.
 function renderGame() {
   renderDrawnEvent();
   const list = document.getElementById('gameList');
-  const key = counts.join(',');
+  const order = gameCardOrder();
+  const key = counts.join(',') + '|' + order.map(({ i }) => left[i] === 0 ? '0' : '1').join('');
   if (list.dataset.key !== key) {
-    list.innerHTML = gameCardOrder().map(({ r, i }) =>
-      '<div class="role' + (left[i] === 0 ? ' empty' : '') + '" data-role="' + i + '">' + imgHtml(r) +
-      '<div class="info"><b>' + r.v + ' · ' + locCard(r).name + '</b><br><small data-left="' + i + '">' + left[i] + ' ' + t('of') + ' ' + counts[i] + '</small></div>' +
-      '<div class="ctrl"><button onclick="play(' + i + ',-1)">−</button><span data-left-count="' + i + '">' + left[i] + '</span><button onclick="play(' + i + ',1)">+</button></div></div>'
-    ).join('');
+    const active = order.filter(({ i }) => left[i] > 0);
+    const played = order.filter(({ i }) => left[i] === 0);
+    let html = active.map(({ r, i }) => gameCardRow(r, i)).join('');
+    if (played.length) {
+      html += '<details class="setup-section played-cards" id="playedCards"' + (playedCardsOpen ? ' open' : '') + ' ontoggle="onPlayedCardsToggle(this)">' +
+        '<summary class="rules-section"><span>' + t('playedCards') + '</span></summary>' +
+        '<div class="setup-section-body">' + played.map(({ r, i }) => gameCardRow(r, i)).join('') + '</div></details>';
+    }
+    list.innerHTML = html;
     list.dataset.key = key;
   } else {
     ALL.forEach((_, i) => {
@@ -396,6 +415,7 @@ function play(i, d) { left[i] = Math.min(counts[i], Math.max(0, left[i] + d)); s
 // Remet les cartes encore en jeu à la composition de départ.
 function resetGame() {
   left = counts.slice();
+  playedCardsOpen = false;
   if (drawnEvent != null) drawEvent(true);
   save();
   publishGameLink();
