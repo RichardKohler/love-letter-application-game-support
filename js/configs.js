@@ -1,0 +1,436 @@
+// Préconfigurations de paquet : enregistrement, filtres et chargement.
+const CONFIG_KEY = 'loveletter-configs';
+const CONFIG_SYMBOLS = ['🛡️', '⚔️', '👑', '🏰', '🐉', '🦁', '🐺', '🦅', '🔥', '⭐', '🌙', '💎', '🎯', '🎲', '🃏', '🍀', '🌹', '🦊', '🦉', '🎭', '🦄'];
+const CONFIG_MIN_PLAYERS = 2;
+const CONFIG_MAX_PLAYERS = 12;
+
+let deckConfigs = [];
+let configCounts = typeof ALL !== 'undefined' ? ALL.map(() => 0) : [];
+let configEventsOpen = false;
+let configSymbol = CONFIG_SYMBOLS[0];
+let configPlayersMin = 2;
+let configPlayersMax = 4;
+let presetPlayers = 4;
+let presetBase = true;
+let presetExtension = false;
+let presetEvents = false;
+
+const configFirebase = {
+  apiKey: "AIzaSyDew2krjYRsr4ka9OCTls-fjQPW1d5N0Kc",
+  authDomain: "love-letter-game-support.firebaseapp.com",
+  projectId: "love-letter-game-support",
+  storageBucket: "love-letter-game-support.firebasestorage.app",
+  messagingSenderId: "828437076769",
+  appId: "1:828437076769:web:602d09f947c8e304083c60"
+};
+
+// Ouvre Firestore si la page de jeu ne l'a pas déjà fait.
+function ensureConfigDb() {
+  if (typeof db !== 'undefined' && db) return Promise.resolve(true);
+  if (typeof firebase === 'undefined') return Promise.resolve(false);
+  if (!firebase.apps.length) firebase.initializeApp(configFirebase);
+  db = firebase.firestore();
+  authReady = firebase.auth().signInAnonymously().then(() => true).catch(() => false);
+  return authReady;
+}
+
+// Échappe un texte avant de l'afficher dans la page.
+function configEscape(text) {
+  return String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+// Complète un tableau de compteurs si une ancienne config a moins de cartes.
+function configPadCounts(arr) {
+  const out = Array.isArray(arr) ? arr.slice(0, ALL.length) : [];
+  while (out.length < ALL.length) out.push(0);
+  return out.map(n => Math.max(0, Number(n) || 0));
+}
+
+// Indique si la config utilise au moins une carte du jeu de base.
+function configUsesBase(counts) {
+  return counts.slice(0, ROLES.length).some(n => n > 0);
+}
+
+// Indique si la config utilise au moins une carte de l'extension.
+function configUsesExtension(counts) {
+  return counts.slice(ROLES.length, EVENT_START).some(n => n > 0);
+}
+
+// Indique si la config utilise au moins un événement.
+function configUsesEvents(counts) {
+  return counts.slice(EVENT_START).some(n => n > 0);
+}
+
+// Nettoie une préconfiguration lue en mémoire ou dans Firestore.
+function normalizeConfig(item) {
+  if (!item) return null;
+  const nom = String(item.nom || '').trim();
+  const symbole = String(item.symbole || '').trim();
+  const joueursMin = Math.max(CONFIG_MIN_PLAYERS, Math.min(CONFIG_MAX_PLAYERS, Number(item.joueursMin) || CONFIG_MIN_PLAYERS));
+  const joueursMax = Math.max(joueursMin, Math.min(CONFIG_MAX_PLAYERS, Number(item.joueursMax) || joueursMin));
+  const counts = configPadCounts(item.counts);
+  if (!nom || !symbole) return null;
+  if (counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0) === 0) return null;
+  return {
+    id: String(item.id || ('c' + Date.now().toString(36))),
+    nom,
+    symbole,
+    joueursMin,
+    joueursMax,
+    counts,
+    base: configUsesBase(counts),
+    extension: configUsesExtension(counts),
+    events: configUsesEvents(counts)
+  };
+}
+
+// Lit les préconfigurations déjà mémorisées dans le navigateur.
+function readLocalConfigs() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CONFIG_KEY) || '[]');
+    return (Array.isArray(raw) ? raw : []).map(normalizeConfig).filter(Boolean);
+  } catch (e) {
+    return [];
+  }
+}
+
+// Mémorise les préconfigurations dans le navigateur.
+function writeLocalConfigs(list) {
+  localStorage.setItem(CONFIG_KEY, JSON.stringify(list));
+}
+
+// Charge les préconfigurations depuis Firestore, avec repli local.
+function loadDeckConfigs() {
+  const local = readLocalConfigs();
+  deckConfigs = local;
+  return ensureConfigDb().then(ok => {
+    if (!ok || !db) return local;
+    return authReady.then(() => db.collection('parties').doc('configurations').get()).then(doc => {
+      const stored = doc.exists && doc.data() && Array.isArray(doc.data().configs) ? doc.data().configs : [];
+      const remote = stored.map(normalizeConfig).filter(Boolean);
+      deckConfigs = remote.length ? remote : local;
+      writeLocalConfigs(deckConfigs);
+      return deckConfigs;
+    });
+  }).catch(() => local);
+}
+
+// Enregistre la liste complète des préconfigurations.
+function saveDeckConfigs(list) {
+  deckConfigs = list.map(normalizeConfig).filter(Boolean);
+  writeLocalConfigs(deckConfigs);
+  return ensureConfigDb().then(ok => {
+    if (!ok || !db) return deckConfigs;
+    return authReady.then(() => db.collection('parties').doc('configurations').set({
+      configs: deckConfigs,
+      updatedAt: Date.now()
+    })).then(() => deckConfigs);
+  });
+}
+
+// Construit l'image d'une carte pour l'éditeur de configuration.
+function configImgHtml(r) {
+  if (r.image) return '<div class="img"><img src="' + r.image + '"></div>';
+  return '<div class="img" style="background:' + (r.color || '#7a1f3d') + '"><div style="font-size:1.4rem">' + r.v + '</div></div>';
+}
+
+// Affiche une ligne de personnage dans l'éditeur.
+function configSetupRow(r, i) {
+  const card = locCard(r);
+  const qty = r.qty ? ' (' + r.qty + ')' : '';
+  return '<div class="role" data-config-setup="' + i + '">' + configImgHtml(r) +
+    '<div class="info"><b>' + r.v + ' · ' + card.name + qty + '</b></div>' +
+    '<div class="ctrl"><button type="button" onclick="changeConfigCount(' + i + ',-1)">−</button><span data-config-count="' + i + '">' + configCounts[i] + '</span><button type="button" onclick="changeConfigCount(' + i + ',1)">+</button></div></div>';
+}
+
+// Affiche une ligne d'événement dans l'éditeur.
+function configEventRow(r, i) {
+  const card = locCard(r);
+  return '<div class="role" data-config-setup="' + i + '">' + configImgHtml(r) +
+    '<div class="info"><b>' + r.v + ' · ' + card.name + '</b></div>' +
+    '<input type="checkbox" data-config-event="' + i + '"' + (configCounts[i] > 0 ? ' checked' : '') + ' onchange="toggleConfigEvent(' + i + ', this.checked)" aria-label="' + t('enable') + ' ' + card.name + '"></div>';
+}
+
+// Dessine la grille de symboles.
+function fillConfigSymbolPick() {
+  const box = document.getElementById('configSymbolPick');
+  if (!box) return;
+  box.innerHTML = CONFIG_SYMBOLS.map(symbol =>
+    '<button type="button" class="' + (symbol === configSymbol ? 'selected' : '') + '" onclick="chooseConfigSymbol(\'' + symbol + '\')" aria-label="' + symbol + '">' + symbol + '</button>'
+  ).join('');
+}
+
+// Mémorise le symbole choisi.
+function chooseConfigSymbol(symbol) {
+  configSymbol = symbol;
+  fillConfigSymbolPick();
+}
+
+// Met à jour l'affichage des bornes de joueurs.
+function syncConfigPlayerRange() {
+  const minEl = document.getElementById('configPlayersMin');
+  const maxEl = document.getElementById('configPlayersMax');
+  if (minEl) minEl.textContent = configPlayersMin;
+  if (maxEl) maxEl.textContent = configPlayersMax;
+}
+
+// Change le minimum ou le maximum de joueurs.
+function changeConfigPlayers(which, delta) {
+  if (which === 'min') {
+    configPlayersMin = Math.max(CONFIG_MIN_PLAYERS, Math.min(CONFIG_MAX_PLAYERS, configPlayersMin + delta));
+    if (configPlayersMin > configPlayersMax) configPlayersMax = configPlayersMin;
+  } else {
+    configPlayersMax = Math.max(CONFIG_MIN_PLAYERS, Math.min(CONFIG_MAX_PLAYERS, configPlayersMax + delta));
+    if (configPlayersMax < configPlayersMin) configPlayersMin = configPlayersMax;
+  }
+  syncConfigPlayerRange();
+}
+
+// Met à jour le panneau des événements de l'éditeur.
+function syncConfigEventsPanel() {
+  const body = document.getElementById('configEventsSetup');
+  const master = document.getElementById('configEventsEnabled');
+  if (master) master.checked = configEventsOpen;
+  if (body) {
+    body.classList.toggle('hidden', !configEventsOpen);
+    EVENTS.forEach((_, n) => {
+      const box = body.querySelector('[data-config-event="' + (EVENT_START + n) + '"]');
+      if (box) box.checked = configEventsOpen && configCounts[EVENT_START + n] > 0;
+    });
+  }
+}
+
+// Active ou désactive les événements dans l'éditeur.
+function toggleConfigEventsEnabled(on) {
+  configEventsOpen = on;
+  if (!on) {
+    for (let i = EVENT_START; i < ALL.length; i++) configCounts[i] = 0;
+  }
+  syncConfigEventsPanel();
+  renderConfigEditor();
+}
+
+// Coche ou décoche un événement.
+function toggleConfigEvent(i, on) {
+  if (!configEventsOpen) {
+    configCounts[i] = 0;
+    syncConfigEventsPanel();
+    return;
+  }
+  configCounts[i] = on ? 1 : 0;
+  renderConfigEditor();
+}
+
+// Change le nombre d'exemplaires d'une carte.
+function changeConfigCount(i, delta) {
+  configCounts[i] = Math.max(0, configCounts[i] + delta);
+  renderConfigEditor();
+}
+
+// Dessine l'éditeur de cartes de la page de création.
+function renderConfigEditor() {
+  const list = document.getElementById('configSetupList');
+  if (!list) return;
+  if (!list.dataset.ready) {
+    const v2 = EXT_V2.map((r, i) => ({ r, i })).sort((a, b) => a.r.v - b.r.v || locCard(a.r).name.localeCompare(locCard(b.r).name, getLang()));
+    list.innerHTML =
+      '<h3 class="rules-section">' + t('baseGame') + '</h3>' +
+      ROLES.map((r, i) => configSetupRow(r, i)).join('') +
+      '<h3 class="rules-section">' + t('setupExpansion') + '</h3>' +
+      v2.map(({ r, i }) => configSetupRow(r, ROLES.length + i)).join('') +
+      '<div class="events-head"><input type="checkbox" id="configEventsEnabled" onchange="toggleConfigEventsEnabled(this.checked)"><h3>' + t('events') + '</h3></div>' +
+      '<div id="configEventsSetup" class="hidden">' +
+      EVENTS.map((r, i) => configEventRow(r, EVENT_START + i)).join('') +
+      '</div>';
+    list.dataset.ready = '1';
+  } else {
+    ALL.forEach((_, i) => {
+      const span = list.querySelector('[data-config-count="' + i + '"]');
+      if (span) span.textContent = configCounts[i];
+    });
+  }
+  syncConfigEventsPanel();
+  const total = configCounts.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
+  const totalEl = document.getElementById('configSetupTotal');
+  if (totalEl) totalEl.textContent = total + ' ' + t('cardsInDeck');
+}
+
+// Affiche les préconfigurations déjà enregistrées.
+function renderSavedConfigs() {
+  const box = document.getElementById('savedConfigList');
+  if (!box) return;
+  if (!deckConfigs.length) {
+    box.innerHTML = '<p class="history-empty">' + t('presetEmpty') + '</p>';
+    return;
+  }
+  box.innerHTML = deckConfigs.map(cfg =>
+    '<article class="config-card">' +
+      '<div><b>' + configEscape(cfg.symbole + ' ' + cfg.nom) + '</b>' +
+      '<p>' + t('presetPlayersRange') + ' ' + cfg.joueursMin + '–' + cfg.joueursMax +
+      (cfg.base ? ' · ' + t('baseGame') : '') +
+      (cfg.extension ? ' · ' + t('setupExpansion') : '') +
+      (cfg.events ? ' · ' + t('events') : '') + '</p></div>' +
+      '<button type="button" class="admin-minus" onclick="deleteDeckConfig(\'' + configEscape(cfg.id) + '\')" aria-label="' + t('presetDelete') + '">−</button>' +
+    '</article>'
+  ).join('');
+}
+
+// Enregistre une nouvelle préconfiguration.
+function saveNewDeckConfig() {
+  const nameEl = document.getElementById('configName');
+  const nom = nameEl ? nameEl.value.trim() : '';
+  if (!nom) { showConfigToast(t('presetNeedName')); return; }
+  if (!configSymbol) { showConfigToast(t('presetNeedSymbol')); return; }
+  if (configCounts.slice(0, EVENT_START).reduce((a, b) => a + b, 0) === 0) { showConfigToast(t('needCard')); return; }
+  const next = normalizeConfig({
+    id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    nom,
+    symbole: configSymbol,
+    joueursMin: configPlayersMin,
+    joueursMax: configPlayersMax,
+    counts: configCounts.slice()
+  });
+  saveDeckConfigs(deckConfigs.concat([next])).then(() => {
+    if (nameEl) nameEl.value = '';
+    configCounts = ALL.map(() => 0);
+    configEventsOpen = false;
+    const list = document.getElementById('configSetupList');
+    if (list) delete list.dataset.ready;
+    renderConfigEditor();
+    renderSavedConfigs();
+    showConfigToast(t('presetSaved'));
+  }).catch(() => showConfigToast(t('presetSaveFail')));
+}
+
+// Supprime une préconfiguration enregistrée.
+function deleteDeckConfig(id) {
+  saveDeckConfigs(deckConfigs.filter(cfg => cfg.id !== id)).then(() => {
+    renderSavedConfigs();
+    showConfigToast(t('presetDeleted'));
+  }).catch(() => showConfigToast(t('presetSaveFail')));
+}
+
+// Affiche un message temporaire sur la page de création.
+function showConfigToast(text) {
+  const toast = document.getElementById('toast');
+  if (!toast) return;
+  toast.textContent = text;
+  toast.classList.remove('hidden');
+  clearTimeout(showConfigToast.timer);
+  showConfigToast.timer = setTimeout(() => toast.classList.add('hidden'), 2200);
+}
+
+// Prépare la page de création des préconfigurations.
+function initConfigPage() {
+  if (!document.getElementById('configSetupList')) return;
+  fillConfigSymbolPick();
+  syncConfigPlayerRange();
+  renderConfigEditor();
+  loadDeckConfigs().then(() => renderSavedConfigs());
+}
+
+// Filtre les préconfigurations selon les choix de la popup.
+function matchingDeckConfigs() {
+  return deckConfigs.filter(cfg =>
+    presetPlayers >= cfg.joueursMin &&
+    presetPlayers <= cfg.joueursMax &&
+    cfg.base === presetBase &&
+    cfg.extension === presetExtension &&
+    cfg.events === presetEvents
+  );
+}
+
+// Met à jour les filtres et la liste de la popup.
+function renderPresetPopup() {
+  const playersEl = document.getElementById('presetPlayers');
+  const baseEl = document.getElementById('presetBase');
+  const extEl = document.getElementById('presetExtension');
+  const eventsEl = document.getElementById('presetEvents');
+  const list = document.getElementById('presetList');
+  if (playersEl) playersEl.textContent = presetPlayers;
+  if (baseEl) baseEl.checked = presetBase;
+  if (extEl) extEl.checked = presetExtension;
+  if (eventsEl) eventsEl.checked = presetEvents;
+  if (!list) return;
+  const matches = matchingDeckConfigs();
+  if (!matches.length) {
+    list.innerHTML = '<p class="history-empty">' + t('presetNoMatch') + '</p>';
+    return;
+  }
+  list.innerHTML = matches.map(cfg =>
+    '<button type="button" class="preset-choice" onclick="applyDeckConfig(\'' + configEscape(cfg.id) + '\')">' +
+      '<span class="preset-symbol">' + configEscape(cfg.symbole) + '</span>' +
+      '<span><b>' + configEscape(cfg.nom) + '</b><small>' + t('presetPlayersRange') + ' ' + cfg.joueursMin + '–' + cfg.joueursMax + '</small></span>' +
+    '</button>'
+  ).join('');
+}
+
+// Change le nombre de joueurs du filtre.
+function changePresetPlayers(delta) {
+  presetPlayers = Math.max(CONFIG_MIN_PLAYERS, Math.min(CONFIG_MAX_PLAYERS, presetPlayers + delta));
+  renderPresetPopup();
+}
+
+// Active ou désactive le filtre jeu de base.
+function togglePresetBase(on) {
+  presetBase = !!on;
+  renderPresetPopup();
+}
+
+// Active ou désactive le filtre extension.
+function togglePresetExtension(on) {
+  presetExtension = !!on;
+  renderPresetPopup();
+}
+
+// Active ou désactive le filtre événements.
+function togglePresetEvents(on) {
+  presetEvents = !!on;
+  renderPresetPopup();
+}
+
+// Ouvre la popup de chargement des préconfigurations.
+function openPresetPopup() {
+  const popup = document.getElementById('presetPopup');
+  if (!popup) return;
+  popup.classList.remove('hidden');
+  renderPresetPopup();
+  loadDeckConfigs().then(() => renderPresetPopup());
+}
+
+// Ferme la popup de chargement.
+function closePresetPopup() {
+  const popup = document.getElementById('presetPopup');
+  if (popup) popup.classList.add('hidden');
+}
+
+// Applique une préconfiguration à la composition du paquet.
+function applyDeckConfig(id) {
+  const cfg = deckConfigs.find(item => item.id === id);
+  if (!cfg || typeof counts === 'undefined') return;
+  counts = configPadCounts(cfg.counts);
+  eventsOpen = cfg.events;
+  if (!eventsOpen) {
+    for (let i = EVENT_START; i < ALL.length; i++) counts[i] = 0;
+  }
+  const list = document.getElementById('setupList');
+  if (list) delete list.dataset.ready;
+  if (typeof renderSetup === 'function') renderSetup(true);
+  closePresetPopup();
+  if (typeof showToast === 'function') showToast(t('presetLoaded'));
+}
+
+if (document.getElementById('configSetupList')) {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initConfigPage);
+  else initConfigPage();
+}
+
+window.addEventListener('loveletter-lang', () => {
+  const list = document.getElementById('configSetupList');
+  if (list && list.dataset.ready) {
+    delete list.dataset.ready;
+    renderConfigEditor();
+  }
+  if (document.getElementById('savedConfigList')) renderSavedConfigs();
+  if (document.getElementById('presetPopup') && !document.getElementById('presetPopup').classList.contains('hidden')) renderPresetPopup();
+});

@@ -136,6 +136,22 @@ html.font-grand { --font-scale: 1.2; }
   .menu-faq-icon circle,
   .menu-faq-icon path { stroke: #ffffff; }
   .menu-faq-icon circle[fill="#ffffff"] { stroke: none; }
+  .menu-preset-icon { height: 40px; width: auto; }
+  /* Préconfigurations : popup de chargement et page de création. */
+  .preset-filters { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+  .preset-filter { display: flex; align-items: center; gap: 8px; margin: 0; color: #3b1d1d; }
+  .preset-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; max-height: 240px; overflow: auto; }
+  .preset-choice { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; background: #fff8e6; color: #3b1d1d; border: 1px solid #b89c5f; text-align: left; }
+  .preset-choice b { display: block; color: #7a1f3d; }
+  .preset-choice small { display: block; color: #7a5a4a; }
+  .preset-symbol { font-size: 1.4rem; line-height: 1; }
+  .config-label { margin: 12px 0 6px; color: #7a1f3d; }
+  .config-range { display: flex; flex-direction: column; gap: 0; }
+  .config-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 16px; }
+  .config-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; background: #fff8e6; border-radius: 12px; padding: 12px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .config-card b { color: #7a1f3d; }
+  .config-card p { margin: 4px 0 0; }
+  #configSetupList .role { margin: 8px 0; }
   /* FAQ : questions fréquentes sur les cas de règles. */
   .faq-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 16px; }
   .faq-card { background: #fff8e6; border-radius: 12px; padding: 12px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
@@ -157,6 +173,7 @@ html.font-grand { --font-scale: 1.2; }
     .menu-settings-icon { width: 40px; height: 40px; }
     .menu-history-icon { width: 36px; height: 36px; }
     .menu-faq-icon { width: 36px; height: 36px; }
+    .menu-preset-icon { height: 36px; }
   }
   .ghost { background: #e2cf9f; color: #3b1d1d; }
   .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff8e6; border-radius: 12px; padding: 12px 16px; margin: 16px 0; box-shadow: 0 1px 3px rgba(0,0,0,.2); }

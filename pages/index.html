@@ -19,8 +19,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=setup-titles">
-<script src="../js/i18n.js?v=setup-expansion"></script>
+<link rel="stylesheet" href="../css/styles.css?v=presets2">
+<script src="../js/cards.js?v=presets2"></script>
+<script src="../js/i18n.js?v=presets2"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -72,6 +73,24 @@
     </div>
   </div>
 </div>
+<div id="presetPopup" class="share hidden" role="dialog" aria-modal="true" aria-labelledby="presetTitle">
+  <div class="share-box">
+    <p id="presetTitle" data-i18n="presetLoadTitle">Pré-configurations</p>
+    <div class="settings-row">
+      <span data-i18n="presetPlayers">Nombre de joueurs</span>
+      <div class="ctrl"><button type="button" onclick="changePresetPlayers(-1)">−</button><span id="presetPlayers">4</span><button type="button" onclick="changePresetPlayers(1)">+</button></div>
+    </div>
+    <div class="preset-filters">
+      <label class="preset-filter"><input type="checkbox" id="presetBase" checked onchange="togglePresetBase(this.checked)"> <span data-i18n="baseGame">Jeu de base</span></label>
+      <label class="preset-filter"><input type="checkbox" id="presetExtension" onchange="togglePresetExtension(this.checked)"> <span data-i18n="setupExpansion">Extension Faveurs &amp; Trahisons</span></label>
+      <label class="preset-filter"><input type="checkbox" id="presetEvents" onchange="togglePresetEvents(this.checked)"> <span data-i18n="events">Événements</span></label>
+    </div>
+    <div id="presetList" class="preset-list"></div>
+    <div class="share-actions">
+      <button type="button" onclick="closePresetPopup()" data-i18n="close">Fermer</button>
+    </div>
+  </div>
+</div>
 <button id="backBtn" class="back-arrow hidden" onclick="goBack()" aria-label="Retour" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
   <h1>Love Letter</h1>
@@ -84,7 +103,7 @@
     <div class="home-pair">
       <button class="big ghost home-rules" onclick="showRules('home')" aria-label="Règles" data-i18n-aria="rules"><img class="btn-home-icon home-rules-icon home-rules-icon-web" src="../assets/Rules.png" alt=""><img class="btn-home-icon home-rules-icon home-rules-icon-phone" src="../assets/Note de patch.png" alt=""><span class="home-rules-label" data-i18n="rules">Règles</span></button>
       <a class="big ghost" href="classement.html" aria-label="Classement" data-i18n-aria="ranking"><img class="btn-home-icon" src="../assets/Classement.png" alt=""><span class="home-icon-label" data-i18n="ranking">Classement</span></a>
-      <a class="big ghost" href="patch-menu.html" aria-label="Paramètres" data-i18n-aria="settings"><img class="btn-home-icon" src="../assets/Parameters.png" alt=""><span class="home-icon-label" data-i18n="settings">Paramètres</span></a>
+      <a class="big ghost" href="patch-menu.html" aria-label="Configuration" data-i18n-aria="configuration"><img class="btn-home-icon" src="../assets/Parameters.png" alt=""><span class="home-icon-label" data-i18n="configuration">Configuration</span></a>
     </div>
     <div class="home-footer">
       <span>version 1.2</span>
@@ -94,6 +113,7 @@
 
   <section id="setup" class="hidden">
     <h2 data-i18n="setupTitle">Composition du paquet</h2>
+    <button class="big ghost" type="button" onclick="openPresetPopup()" data-i18n="presetLoad">Préconfigurations</button>
     <div id="setupList"></div>
     <div class="total" id="setupTotal"></div>
     <button class="big" onclick="startGame()" data-i18n="startGame">Commencer la partie</button>
@@ -138,6 +158,7 @@
     <button class="big ghost" onclick="show(backTo)" data-i18n="back">Retour</button>
   </section>
 </main>
-<script src="../js/game.js?v=setup-expansion"></script>
+<script src="../js/game.js?v=presets2"></script>
+<script src="../js/configs.js?v=presets2"></script>
 </body>
 </html>

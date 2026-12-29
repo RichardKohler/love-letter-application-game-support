@@ -4,17 +4,17 @@
   Elle donne accès aux paramètres, aux notes de patch, à l'historique, à la FAQ
   et à l'administration, après le mot de passe.
 -->
-<html lang="fr" data-i18n-title="titlePatch">
+<html lang="fr" data-i18n-title="titleConfiguration">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Notes de patch</title>
+<title>Configuration</title>
 <link rel="icon" type="image/png" href="../assets/icon.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=admin-face">
-<script src="../js/i18n.js?v=patch-today"></script>
+<link rel="stylesheet" href="../css/styles.css?v=presets2">
+<script src="../js/i18n.js?v=presets2"></script>
 </head>
 <body>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
@@ -42,7 +42,7 @@
 <button class="back-arrow" onclick="location.href='index.html'" aria-label="Retour" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
   <h1>Love Letter</h1>
-  <p class="home-extension menu-subtitle" data-i18n="settings">Paramètres</p>
+  <p class="home-extension menu-subtitle" data-i18n="configuration">Configuration</p>
   <div class="menu-pair">
     <a class="big ghost menu-btn" href="parametres.html" aria-label="Paramètres" data-i18n-aria="settings">
       <img class="btn-home-icon" src="../assets/Parameters.png" alt="">
@@ -59,6 +59,10 @@
     <a class="big ghost menu-btn" href="faq.html" aria-label="FAQ" data-i18n-aria="faq">
       <svg class="btn-home-icon menu-faq-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#ffffff" stroke-width="2"/><path d="M9.6 9.4a2.4 2.4 0 1 1 3.5 2.15c-.85.45-1.2 1-1.2 1.95" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.4" r="1" fill="#ffffff"/></svg>
       <span class="home-icon-label" data-i18n="faq">FAQ</span>
+    </a>
+    <a class="big ghost menu-btn" href="configurations.html" aria-label="Préconfigurations" data-i18n-aria="presets">
+      <img class="btn-home-icon menu-preset-icon" src="../assets/Preconfigurations.png" alt="">
+      <span class="home-icon-label" data-i18n="presets">Préconfigurations</span>
     </a>
     <button class="big admin-entry" type="button" onclick="openAdminGate()" data-i18n="admin">Administration</button>
   </div>
