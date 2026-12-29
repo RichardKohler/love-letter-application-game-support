@@ -2,7 +2,6 @@
 <!--
   Page des paramètres.
   Permet de choisir la langue et la taille du texte, mémorisées sur l'appareil.
-  Un bouton Administration ouvre une demande de mot de passe.
 -->
 <html lang="fr" data-i18n-title="titleSettings">
 <head>
@@ -13,21 +12,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=admin">
+<link rel="stylesheet" href="../css/styles.css?v=admin-menu">
 <script src="../js/i18n.js?v=admin"></script>
 </head>
 <body>
-<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
-<div id="adminGate" class="share hidden" role="dialog" aria-modal="true" aria-labelledby="adminGateTitle">
-  <div class="share-box">
-    <p id="adminGateTitle" data-i18n="adminPassword">Mot de passe</p>
-    <input id="adminPassword" type="password" autocomplete="current-password" data-i18n-placeholder="adminPassword" placeholder="Mot de passe">
-    <div class="share-actions">
-      <button class="primary" type="button" onclick="submitAdminPassword()" data-i18n="adminEnter">Entrer</button>
-      <button type="button" onclick="closeAdminGate()" data-i18n="cancel">Annuler</button>
-    </div>
-  </div>
-</div>
 <button class="back-arrow" onclick="location.href='patch-menu.html'" aria-label="Retour" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
   <h1>Love Letter</h1>
@@ -48,10 +36,8 @@
         <option value="grand" data-i18n="fontGrand">Grand</option>
       </select>
     </label>
-    <button class="big admin-entry" type="button" onclick="openAdminGate()" data-i18n="admin">Administration</button>
   </div>
   <a class="big ghost" href="patch-menu.html" data-i18n="back">Retour</a>
 </main>
-<script src="../js/admin.js?v=admin"></script>
 </body>
 </html>

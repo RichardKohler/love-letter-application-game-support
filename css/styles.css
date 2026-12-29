@@ -165,7 +165,11 @@ html.font-grand { --font-scale: 1.2; }
   .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
   .settings-grid .settings-row { margin: 0; flex-direction: column; align-items: stretch; }
   .settings-grid .settings-row select { width: 100%; min-width: 0; }
-  .admin-entry { grid-column: 1 / -1; min-height: 64px; margin: 4px 0 0; font-size: calc(1.35rem * var(--font-scale)); font-weight: bold; background: #7a1f3d; color: #fff; }
+  .admin-entry { grid-column: 1 / -1; width: 100%; min-height: 64px; margin: 0; font-size: calc(1.35rem * var(--font-scale)); font-weight: bold; background: #7a1f3d; color: #fff; }
+  @media (max-width: 700px) {
+    .menu-pair .admin-entry { height: 52px; min-height: 52px; margin: 8px 0; font-size: calc(1.15rem * var(--font-scale)); }
+  }
+  .admin-page main .big { margin: 12px 0; }
   .admin-minus { width: 40px; height: 40px; padding: 0; background: #7a1f3d; color: #fff; font-size: 1.4rem; line-height: 1; flex-shrink: 0; }
   .admin-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .admin-card-body { flex: 1; min-width: 0; }

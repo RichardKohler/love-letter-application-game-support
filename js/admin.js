@@ -11,7 +11,7 @@ function isAdminOpen() {
   return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
 }
 
-// Ouvre la demande de mot de passe depuis les paramètres.
+// Ouvre la demande de mot de passe depuis le menu Paramètres.
 function openAdminGate() {
   if (isAdminOpen()) {
     location.href = 'admin.html';
@@ -48,13 +48,13 @@ function submitAdminPassword() {
 // Ferme la session d'administration.
 function leaveAdmin() {
   sessionStorage.removeItem(ADMIN_SESSION_KEY);
-  location.href = 'parametres.html';
+  location.href = 'patch-menu.html';
 }
 
-// Renvoie vers les paramètres si l'administration n'est pas ouverte.
+// Renvoie vers le menu Paramètres si l'administration n'est pas ouverte.
 function requireAdmin() {
   if (isAdminOpen()) return true;
-  location.href = 'parametres.html';
+  location.href = 'patch-menu.html';
   return false;
 }
 
