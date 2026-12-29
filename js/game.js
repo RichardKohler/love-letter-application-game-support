@@ -16,8 +16,8 @@ if (typeof firebase !== 'undefined') {
   db = firebase.firestore();
   authReady = firebase.auth().signInAnonymously().then(() => true).catch(() => false);
 }
-let counts = ALL.map(() => 0);   // composition de départ
-let left = ALL.map(() => 0);     // cartes encore en jeu
+let counts = typeof ALL !== 'undefined' ? ALL.map(() => 0) : [];   // composition de départ
+let left = typeof ALL !== 'undefined' ? ALL.map(() => 0) : [];     // cartes encore en jeu
 let backTo = 'home';
 let current = 'home';
 let eventsOpen = false;
