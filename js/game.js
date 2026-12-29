@@ -158,6 +158,25 @@ function clearEvents() {
   for (let i = EVENT_START; i < ALL.length; i++) counts[i] = 0;
 }
 
+// Coche tous les événements.
+function selectAllEvents() {
+  for (let i = EVENT_START; i < ALL.length; i++) counts[i] = 1;
+}
+
+// Met au maximum toutes les cartes d'une section.
+function selectSectionMax(section, event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  if (section === 'base') {
+    ROLES.forEach((role, i) => { counts[i] = role.qty || 0; });
+  } else if (section === 'ext') {
+    EXT_V2.forEach((role, i) => { counts[ROLES.length + i] = role.qty || 1; });
+  }
+  renderSetup();
+}
+
 // Met à jour le panneau des événements selon les cases cochées.
 function syncEventsPanel() {
   const body = document.getElementById('eventsSetup');
@@ -176,6 +195,7 @@ function syncEventsPanel() {
 function toggleEventsEnabled(on) {
   eventsOpen = on;
   if (!on) clearEvents();
+  else selectAllEvents();
   syncEventsPanel();
   renderSetup();
 }
@@ -193,10 +213,31 @@ function v2SetupOrder() {
 }
 
 // Construit un bloc pliable de la composition du paquet.
-function setupSection(id, title, body, open) {
+function setupSection(id, title, body, open, section) {
   return '<details class="setup-section" id="' + id + '"' + (open ? ' open' : '') + ' ontoggle="onSetupSectionToggle(this)">' +
-    '<summary class="rules-section">' + title + '</summary>' +
+    '<summary class="rules-section"><span>' + title + '</span>' +
+    '<button class="setup-select-all" type="button" onclick="selectSectionMax(\'' + section + '\', event)">' + t('selectAllMax') + '</button></summary>' +
     '<div class="setup-section-body">' + body + '</div></details>';
+}
+
+// Dessine le graphe du nombre de cartes par numéro.
+function paintSetupGraph() {
+  const box = document.getElementById('setupGraph');
+  if (!box) return;
+  const totals = [];
+  for (let v = 0; v <= 9; v++) totals[v] = 0;
+  ALL.forEach((card, i) => {
+    if (i >= EVENT_START) return;
+    totals[card.v] += counts[i];
+  });
+  const max = Math.max(1, ...totals);
+  box.innerHTML = '<h3>' + t('deckGraph') + '</h3><div class="deck-graph-bars">' +
+    totals.map((count, value) => {
+      const height = Math.round((count / max) * 100);
+      return '<div class="deck-graph-col"><span class="deck-graph-count">' + count + '</span>' +
+        '<div class="deck-graph-bar' + (count ? '' : ' empty') + '" style="height:' + height + '%"></div>' +
+        '<span class="deck-graph-num">' + value + '</span></div>';
+    }).join('') + '</div>';
 }
 
 // Mémorise si le jeu de base ou l'extension est plié.
@@ -210,8 +251,8 @@ function renderSetup(preserve) {
   const list = document.getElementById('setupList');
   if (!list.dataset.ready) {
     list.innerHTML =
-      setupSection('setupBase', t('baseGame'), ROLES.map((r, i) => setupRow(r, i)).join(''), baseSetupOpen) +
-      setupSection('setupExt', t('setupExpansion'), v2SetupOrder().map(({ r, i }) => setupRow(r, ROLES.length + i)).join(''), extSetupOpen) +
+      setupSection('setupBase', t('baseGame'), ROLES.map((r, i) => setupRow(r, i)).join(''), baseSetupOpen, 'base') +
+      setupSection('setupExt', t('setupExpansion'), v2SetupOrder().map(({ r, i }) => setupRow(r, ROLES.length + i)).join(''), extSetupOpen, 'ext') +
       '<div class="events-head"><input type="checkbox" id="eventsEnabled" onchange="toggleEventsEnabled(this.checked)"><h3>' + t('events') + '</h3></div>' +
       '<div id="eventsSetup" class="hidden">' +
       EVENTS.map((r, i) => eventSetupRow(r, EVENT_START + i)).join('') +
@@ -232,6 +273,7 @@ function renderSetup(preserve) {
   syncEventsPanel();
   const total = counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
   document.getElementById('setupTotal').textContent = total + ' ' + t('cardsInDeck');
+  paintSetupGraph();
 }
 
 // Augmente ou diminue le nombre d'exemplaires d'une carte.

@@ -245,12 +245,22 @@ html.font-grand { --font-scale: 1.2; }
   .ctrl button { width: 40px; height: 40px; padding: 0; background: #7a1f3d; color: #fff; font-size: 1.4rem; line-height: 1; }
   .ctrl span { min-width: 28px; text-align: center; font-size: 1.3rem; }
   .total { text-align: center; font-size: 1.1rem; margin: 8px 0; }
+  .deck-graph { background: #fff8e6; border-radius: 12px; padding: 12px; margin: 8px 0 12px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .deck-graph h3 { margin: 0 0 8px; color: #7a1f3d; font-size: 1rem; }
+  .deck-graph-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+  .deck-graph-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+  .deck-graph-count { font-size: 0.85rem; color: #7a1f3d; font-weight: 700; line-height: 1; margin-bottom: 4px; }
+  .deck-graph-bar { width: 100%; max-width: 28px; background: #7a1f3d; border-radius: 6px 6px 0 0; min-height: 2px; }
+  .deck-graph-bar.empty { background: #e2cf9f; height: 2px !important; }
+  .deck-graph-num { margin-top: 4px; font-size: 0.9rem; }
   .rules { background: #fff8e6; border-radius: 12px; padding: 12px; margin: 8px 0; display: flex; gap: 12px; align-items: flex-start; }
   .rules b { color: #7a1f3d; }
   .rules-text { flex: 1; }
   .rules-section { margin: 16px 0 8px; color: #7a1f3d; }
   .setup-section { margin: 0; }
   .setup-section summary.rules-section { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; font-size: 1.17em; font-weight: 700; }
+  .setup-section summary.rules-section span { flex: 1; }
+  .setup-select-all { flex-shrink: 0; padding: 6px 10px; background: #e2cf9f; color: #3b1d1d; font-size: 0.85rem; font-weight: 700; }
   .setup-section summary.rules-section::-webkit-details-marker { display: none; }
   .setup-section summary.rules-section::before { content: ''; width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid #7a1f3d; flex-shrink: 0; }
   .setup-section[open] summary.rules-section::before { transform: rotate(90deg); }
