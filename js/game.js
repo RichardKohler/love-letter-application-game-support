@@ -163,16 +163,34 @@ function selectAllEvents() {
   for (let i = EVENT_START; i < ALL.length; i++) counts[i] = 1;
 }
 
-// Met au maximum toutes les cartes d'une section.
-function selectSectionMax(section, event) {
+// Indique si toutes les cartes d'une section sont déjà au maximum.
+function sectionIsFullySelected(section) {
+  if (section === 'base') {
+    return ROLES.every((role, i) => counts[i] >= (role.qty || 0));
+  }
+  return EXT_V2.every((role, i) => counts[ROLES.length + i] >= (role.qty || 1));
+}
+
+// Met à jour le libellé des boutons de sélection par section.
+function paintSectionSelectButtons() {
+  [['setupBase', 'base'], ['setupExt', 'ext']].forEach(([id, section]) => {
+    const btn = document.querySelector('#' + id + ' .setup-select-all');
+    if (!btn) return;
+    btn.textContent = t(sectionIsFullySelected(section) ? 'deselectAll' : 'selectAllMax');
+  });
+}
+
+// Sélectionne au maximum, ou désélectionne, toutes les cartes d'une section.
+function toggleSectionMax(section, event) {
   if (event) {
     event.preventDefault();
     event.stopPropagation();
   }
+  const fill = !sectionIsFullySelected(section);
   if (section === 'base') {
-    ROLES.forEach((role, i) => { counts[i] = role.qty || 0; });
+    ROLES.forEach((role, i) => { counts[i] = fill ? (role.qty || 0) : 0; });
   } else if (section === 'ext') {
-    EXT_V2.forEach((role, i) => { counts[ROLES.length + i] = role.qty || 1; });
+    EXT_V2.forEach((role, i) => { counts[ROLES.length + i] = fill ? (role.qty || 1) : 0; });
   }
   renderSetup();
 }
@@ -216,7 +234,7 @@ function v2SetupOrder() {
 function setupSection(id, title, body, open, section) {
   return '<details class="setup-section" id="' + id + '"' + (open ? ' open' : '') + ' ontoggle="onSetupSectionToggle(this)">' +
     '<summary class="rules-section"><span>' + title + '</span>' +
-    '<button class="setup-select-all" type="button" onclick="selectSectionMax(\'' + section + '\', event)">' + t('selectAllMax') + '</button></summary>' +
+    '<button class="setup-select-all" type="button" onclick="toggleSectionMax(\'' + section + '\', event)">' + t('selectAllMax') + '</button></summary>' +
     '<div class="setup-section-body">' + body + '</div></details>';
 }
 
@@ -274,6 +292,7 @@ function renderSetup(preserve) {
   const total = counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
   document.getElementById('setupTotal').textContent = total + ' ' + t('cardsInDeck');
   paintSetupGraph();
+  paintSectionSelectButtons();
 }
 
 // Augmente ou diminue le nombre d'exemplaires d'une carte.
