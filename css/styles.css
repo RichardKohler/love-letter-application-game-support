@@ -263,6 +263,8 @@ html.font-grand { --font-scale: 1.2; }
   .bar button { flex: 1 1 calc(50% - 4px); padding: 16px 12px; font-size: 1.05rem; background: #e2cf9f; color: #3b1d1d; }
   .bar .save-config,
   .bar .home-return { flex: 1 1 100%; }
+  .bar .save-config { gap: 10px; }
+  .bar .save-config-icon { height: 1.35em; width: auto; display: block; }
   .bar .home-return { background: #7a1f3d; color: #fff; }
   /* Mobile : Copier le lien et Règles gardent le fond beige, avec le texte brun de Rejoindre une partie. */
   @media (max-width: 700px) {

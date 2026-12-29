@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=presets12">
+<link rel="stylesheet" href="../css/styles.css?v=presets13">
 <script src="../js/cards.js?v=presets7"></script>
 <script src="../js/i18n.js?v=presets7"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -165,7 +165,7 @@
     <div class="bar">
       <button onclick="copyLink()" data-i18n="copyLink">Copier le lien</button>
       <button onclick="showRules('game')" data-i18n="rules">Règles</button>
-      <button class="save-config" type="button" onclick="openSaveConfigPopup()" data-i18n="saveGameConfig">Enregistrer cette configuration</button>
+      <button class="save-config" type="button" onclick="openSaveConfigPopup()" aria-label="Enregistrer cette configuration" data-i18n-aria="saveGameConfig"><span data-i18n="saveGameConfig">Enregistrer cette configuration</span><img class="save-config-icon" src="../assets/Preconfigurations-add-label.png" alt=""></button>
       <button class="home-return" onclick="show('home')" data-i18n="backHome">Retour à l'accueil</button>
     </div>
   </section>
