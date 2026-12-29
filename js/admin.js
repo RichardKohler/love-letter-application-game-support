@@ -1,0 +1,329 @@
+// Administration : mot de passe, parties, guildes et joueurs.
+const ADMIN_SESSION_KEY = 'loveletter-admin';
+const ADMIN_PASSWORD = "J'adoreboiredel'eau";
+let adminConfirmAction = null;
+let adminHistoryEntries = [];
+let adminGuilds = [];
+let adminPlayers = [];
+
+// Indique si la session d'administration est ouverte.
+function isAdminOpen() {
+  return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
+}
+
+// Ouvre la demande de mot de passe depuis les paramètres.
+function openAdminGate() {
+  if (isAdminOpen()) {
+    location.href = 'admin.html';
+    return;
+  }
+  const popup = document.getElementById('adminGate');
+  const input = document.getElementById('adminPassword');
+  if (!popup) return;
+  popup.classList.remove('hidden');
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+}
+
+// Ferme la demande de mot de passe.
+function closeAdminGate() {
+  const popup = document.getElementById('adminGate');
+  if (popup) popup.classList.add('hidden');
+}
+
+// Vérifie le mot de passe puis ouvre l'administration.
+function submitAdminPassword() {
+  const input = document.getElementById('adminPassword');
+  const value = input ? input.value : '';
+  if (value !== ADMIN_PASSWORD) {
+    showAdminToast(t('adminWrongPassword'));
+    return;
+  }
+  sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+  location.href = 'admin.html';
+}
+
+// Ferme la session d'administration.
+function leaveAdmin() {
+  sessionStorage.removeItem(ADMIN_SESSION_KEY);
+  location.href = 'parametres.html';
+}
+
+// Renvoie vers les paramètres si l'administration n'est pas ouverte.
+function requireAdmin() {
+  if (isAdminOpen()) return true;
+  location.href = 'parametres.html';
+  return false;
+}
+
+// Affiche un message court sur les pages d'administration.
+function showAdminToast(msg) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(showAdminToast.timer);
+  showAdminToast.timer = setTimeout(() => el.classList.add('hidden'), 4000);
+}
+
+// Ouvre la confirmation avant une suppression.
+function askAdminConfirm(message, action) {
+  const popup = document.getElementById('adminConfirm');
+  const text = document.getElementById('adminConfirmText');
+  if (!popup || !text) return;
+  adminConfirmAction = action;
+  text.textContent = message;
+  popup.classList.remove('hidden');
+}
+
+// Ferme la confirmation sans rien supprimer.
+function closeAdminConfirm() {
+  const popup = document.getElementById('adminConfirm');
+  if (popup) popup.classList.add('hidden');
+  adminConfirmAction = null;
+}
+
+// Lance l'action confirmée.
+function runAdminConfirm() {
+  const action = adminConfirmAction;
+  closeAdminConfirm();
+  if (action) action();
+}
+
+// Dessine les parties enregistrées, avec un bouton de suppression.
+function paintAdminHistory(entries) {
+  const list = document.getElementById('adminHistoryList');
+  if (!list) return;
+  adminHistoryEntries = entries.slice().sort((a, b) => historyDateValue(b.date) - historyDateValue(a.date));
+  const count = document.getElementById('adminHistoryCount');
+  if (count) {
+    count.textContent = adminHistoryEntries.length + ' ' + t(adminHistoryEntries.length === 1 ? 'historyPlayedOne' : 'historyPlayed');
+  }
+  if (!adminHistoryEntries.length) {
+    list.innerHTML = '<p class="history-empty">' + t('historyEmpty') + '</p>';
+    return;
+  }
+  list.innerHTML = adminHistoryEntries.map((entry, index) => {
+    return '<article class="history-card admin-card">' +
+      '<div class="admin-card-body">' +
+      '<p><b>' + t('historyDate') + '</b> ' + escapeHtml(formatHistoryDate(entry.date)) + '</p>' +
+      '<p><b>' + t('historyWinner') + '</b> ' + escapeHtml(entry.gagnant || '') + '</p>' +
+      (entry.guilde ? '<p><b>' + t('guild') + '</b> ' + escapeHtml((entry.emoji ? entry.emoji + ' ' : '') + entry.guilde) + '</p>' : '') +
+      historyTropheeHtml(entry.trophees) +
+      '</div>' +
+      '<button class="admin-minus" type="button" onclick="deleteAdminGame(' + index + ')" aria-label="' + t('adminDeleteGame') + '">−</button>' +
+      '</article>';
+  }).join('');
+}
+
+// Écoute les parties enregistrées.
+function listenAdminHistory() {
+  if (!document.getElementById('adminHistoryList')) return;
+  if (!db) {
+    paintAdminHistory([]);
+    return;
+  }
+  authReady.then(() => {
+    historyRef().orderBy('date', 'desc').onSnapshot(snapshot => {
+      const entries = [];
+      snapshot.forEach(doc => {
+        const data = doc.data() || {};
+        data.id = doc.id;
+        entries.push(data);
+      });
+      paintAdminHistory(entries);
+    }, () => {
+      const list = document.getElementById('adminHistoryList');
+      if (list) list.innerHTML = '<p class="history-empty">' + t('historyLoadFail') + '</p>';
+    });
+  }).catch(() => {
+    const list = document.getElementById('adminHistoryList');
+    if (list) list.innerHTML = '<p class="history-empty">' + t('historyLoadFail') + '</p>';
+  });
+}
+
+// Demande confirmation puis supprime une partie.
+function deleteAdminGame(index) {
+  const entry = adminHistoryEntries[index];
+  if (!entry || !entry.id) return;
+  askAdminConfirm(t('adminDeleteGame'), () => {
+    authReady.then(() => historyRef().doc(entry.id).delete()).then(() => {
+      showAdminToast(t('adminDeleted'));
+    }).catch(() => showAdminToast(t('adminDeleteFail')));
+  });
+}
+
+// Dessine les guildes, avec un bouton de suppression.
+function paintAdminGuilds(guilds) {
+  const list = document.getElementById('adminGuildList');
+  if (!list) return;
+  adminGuilds = guilds.slice();
+  if (!adminGuilds.length) {
+    list.innerHTML = '<p class="history-empty">' + t('guildEmpty') + '</p>';
+    return;
+  }
+  list.innerHTML = adminGuilds.map((guild, index) => {
+    const members = guild.membres.length
+      ? guild.membres.map(member => escapeHtml(member.nom) + ' (' + member.score + ')').join(', ')
+      : t('guildNoPlayers');
+    return '<article class="history-card admin-card">' +
+      '<div class="admin-card-body">' +
+      '<p><b>' + escapeHtml(guild.emoji + ' ' + guild.nom + ' ' + guild.emoji) + '</b></p>' +
+      '<p class="admin-guild-members">' + members + '</p>' +
+      '</div>' +
+      '<button class="admin-minus" type="button" onclick="deleteAdminGuild(' + index + ')" aria-label="' + t('adminDeleteGuild') + '">−</button>' +
+      '</article>';
+  }).join('');
+}
+
+// Charge puis affiche les guildes.
+function renderAdminGuilds() {
+  if (!document.getElementById('adminGuildList')) return;
+  loadGuilds().then(paintAdminGuilds).catch(() => {
+    const list = document.getElementById('adminGuildList');
+    if (list) list.innerHTML = '<p class="history-empty">' + t('historyLoadFail') + '</p>';
+  });
+}
+
+// Demande confirmation puis supprime une guilde.
+function deleteAdminGuild(index) {
+  const guild = adminGuilds[index];
+  if (!guild) return;
+  askAdminConfirm(t('adminDeleteGuild'), () => {
+    loadGuilds().then(guilds => {
+      const next = guilds.filter(item => item.id !== guild.id);
+      return saveGuilds(next);
+    }).then(() => {
+      showAdminToast(t('adminDeleted'));
+      renderAdminGuilds();
+    }).catch(() => showAdminToast(t('adminDeleteFail')));
+  });
+}
+
+// Construit les boutons moins / plus d'un score.
+function adminScoreCtrl(kind, playerIndex, guildIndex, score) {
+  return '<div class="ctrl">' +
+    '<button type="button" onclick="changeAdminScore(\'' + kind + '\',' + playerIndex + ',' + guildIndex + ',-1)">−</button>' +
+    '<span>' + score + '</span>' +
+    '<button type="button" onclick="changeAdminScore(\'' + kind + '\',' + playerIndex + ',' + guildIndex + ',1)">+</button>' +
+    '</div>';
+}
+
+// Dessine les joueurs, leurs scores de guilde et la suppression.
+function paintAdminPlayers(players, guilds) {
+  const list = document.getElementById('adminPlayerList');
+  if (!list) return;
+  adminPlayers = players.slice();
+  adminGuilds = guilds.slice();
+  if (!adminPlayers.length) {
+    list.innerHTML = '<p class="history-empty">' + t('guildNoPlayers') + '</p>';
+    return;
+  }
+  list.innerHTML = adminPlayers.map((player, playerIndex) => {
+    const guildRows = adminGuilds.map((guild, guildIndex) => {
+      const member = guild.membres.find(item => item.nom.toLowerCase() === player.nom.toLowerCase());
+      if (!member) return '';
+      return '<div class="admin-score-row"><span>' + escapeHtml(guild.emoji + ' ' + guild.nom) + '</span>' +
+        adminScoreCtrl('guild', playerIndex, guildIndex, member.score) + '</div>';
+    }).join('');
+    return '<article class="admin-player">' +
+      '<div class="admin-player-head"><b>' + escapeHtml(player.nom) + '</b>' +
+      '<button class="admin-minus" type="button" onclick="deleteAdminPlayer(' + playerIndex + ')" aria-label="' + t('adminDeletePlayer') + '">−</button></div>' +
+      '<div class="admin-score-row"><span>' + t('adminGeneralScore') + '</span>' + adminScoreCtrl('general', playerIndex, -1, player.score) + '</div>' +
+      (guildRows || '<p class="admin-guild-members">' + t('adminNoGuild') + '</p>') +
+      '</article>';
+  }).join('');
+}
+
+// Charge puis affiche les joueurs.
+function renderAdminPlayers() {
+  if (!document.getElementById('adminPlayerList')) return;
+  Promise.all([loadPlayers(), loadGuilds()]).then(([players, guilds]) => {
+    paintAdminPlayers(players, guilds);
+  }).catch(() => {
+    const list = document.getElementById('adminPlayerList');
+    if (list) list.innerHTML = '<p class="history-empty">' + t('historyLoadFail') + '</p>';
+  });
+}
+
+// Modifie le score général ou le score d'une guilde.
+function changeAdminScore(kind, playerIndex, guildIndex, delta) {
+  const current = adminPlayers[playerIndex];
+  if (!current) return;
+  if (kind === 'general') {
+    loadPlayers().then(players => {
+      const player = players.find(item => item.nom.toLowerCase() === current.nom.toLowerCase());
+      if (!player) return;
+      player.score = Math.max(0, player.score + delta);
+      return savePlayers(players).then(() => {
+        showAdminToast(t('adminScoreSaved'));
+        renderAdminPlayers();
+      });
+    }).catch(() => showAdminToast(t('adminScoreFail')));
+    return;
+  }
+  const currentGuild = adminGuilds[guildIndex];
+  if (!currentGuild) return;
+  loadGuilds().then(guilds => {
+    const guild = guilds.find(item => item.id === currentGuild.id);
+    if (!guild) return;
+    const member = guild.membres.find(item => item.nom.toLowerCase() === current.nom.toLowerCase());
+    if (!member) return;
+    member.score = Math.max(0, member.score + delta);
+    return saveGuilds(guilds).then(() => {
+      showAdminToast(t('adminScoreSaved'));
+      renderAdminPlayers();
+    });
+  }).catch(() => showAdminToast(t('adminScoreFail')));
+}
+
+// Demande confirmation puis retire le joueur de tous les classements.
+function deleteAdminPlayer(playerIndex) {
+  const current = adminPlayers[playerIndex];
+  if (!current) return;
+  askAdminConfirm(t('adminDeletePlayer'), () => {
+    Promise.all([loadPlayers(), loadGuilds()]).then(([players, guilds]) => {
+      const nextPlayers = players.filter(player => player.nom.toLowerCase() !== current.nom.toLowerCase());
+      const nextGuilds = guilds.map(guild => {
+        guild.membres = guild.membres.filter(member => member.nom.toLowerCase() !== current.nom.toLowerCase());
+        guild.trophees = guild.trophees || {};
+        ['clown', 'second', 'killer'].forEach(key => {
+          if (String(guild.trophees[key] || '').toLowerCase() === current.nom.toLowerCase()) guild.trophees[key] = '';
+        });
+        return guild;
+      });
+      return savePlayers(nextPlayers).then(() => saveGuilds(nextGuilds));
+    }).then(() => {
+      showAdminToast(t('adminDeleted'));
+      renderAdminPlayers();
+    }).catch(() => showAdminToast(t('adminDeleteFail')));
+  });
+}
+
+// Prépare la page d'administration ouverte.
+function initAdminPage() {
+  const gate = document.getElementById('adminGate');
+  const password = document.getElementById('adminPassword');
+  if (password) {
+    password.addEventListener('keydown', event => {
+      if (event.key === 'Enter') submitAdminPassword();
+    });
+  }
+  if (gate) return;
+  if (!document.body.classList.contains('admin-page')) return;
+  if (!requireAdmin()) return;
+  listenAdminHistory();
+  renderAdminGuilds();
+  renderAdminPlayers();
+}
+
+window.addEventListener('loveletter-lang', () => {
+  if (document.getElementById('adminHistoryList')) paintAdminHistory(adminHistoryEntries);
+  if (document.getElementById('adminGuildList')) paintAdminGuilds(adminGuilds);
+  if (document.getElementById('adminPlayerList')) renderAdminPlayers();
+});
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAdminPage);
+else initAdminPage();

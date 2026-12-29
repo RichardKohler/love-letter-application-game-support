@@ -19,8 +19,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=reset-png">
-<script src="../js/i18n.js?v=guildes-reset"></script>
+<link rel="stylesheet" href="../css/styles.css?v=trophees">
+<script src="../js/i18n.js?v=trophees"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -56,6 +56,13 @@
         <input id="guildNewEmoji" type="text" inputmode="text" maxlength="8" placeholder="Ou coller un emoji" data-i18n-placeholder="guildEmojiCustom">
         <button type="button" onclick="addGuild()" data-i18n="createGuild">Créer la guilde</button>
       </div>
+      <details id="advancedResults" class="advanced-results">
+        <summary data-i18n="advancedResults">Résultats avancés</summary>
+        <p class="advanced-help" data-i18n="advancedHelp">Ces trophées concernent la guilde choisie et remplacent ceux de la partie précédente.</p>
+        <label class="trophy-row"><span>🤡 <span data-i18n="trophyClown">Clown</span></span><select id="trophyClown"></select></label>
+        <label class="trophy-row"><span>🥈 <span data-i18n="trophySecond">Éternel second</span></span><select id="trophySecond"></select></label>
+        <label class="trophy-row"><span>🗡️ <span data-i18n="trophyKiller">Killer</span></span><select id="trophyKiller"></select></label>
+      </details>
     </div>
     <div class="share-actions">
       <button class="primary" type="button" onclick="confirmWinner()" data-i18n="confirm">Confirmer</button>
@@ -129,6 +136,6 @@
     <button class="big ghost" onclick="show(backTo)" data-i18n="back">Retour</button>
   </section>
 </main>
-<script src="../js/game.js?v=ranking-trophy"></script>
+<script src="../js/game.js?v=trophees"></script>
 </body>
 </html>

@@ -96,6 +96,8 @@ const ADD_GUILD = '__add_guild__';
 const GUILD_EMOJIS = ['🛡️', '⚔️', '👑', '🏰', '🐉', '🦁', '🐺', '🦅', '🔥', '⭐', '🌙', '💎', '🎯', '🎲', '🃏', '🍀', '🌹', '🦊', '🦉', '🎭', '🦄'];
 let selectedWinner = null;
 let selectedGuild = null;
+let winnerPlayers = [];
+let winnerGuilds = [];
 let selectedGuildEmoji = GUILD_EMOJIS[0];
 let stopListen = null;
 let applyingRemote = false;
@@ -528,7 +530,8 @@ function normalizeGuilds(list) {
       id: String(item && item.id ? item.id : nom),
       nom,
       emoji,
-      membres
+      membres,
+      trophees: normalizeTrophees(item && item.trophees)
     });
   });
   return out;
@@ -546,6 +549,63 @@ function loadGuilds() {
 function saveGuilds(guilds) {
   if (!db) return Promise.reject(new Error('Firestore indisponible'));
   return authReady.then(() => playersRef().set({ guildes: normalizeGuilds(guilds), updatedAt: Date.now() }, { merge: true }));
+}
+
+// Nettoie les trophées d'une guilde.
+function normalizeTrophees(value) {
+  const src = value && typeof value === 'object' ? value : {};
+  return {
+    clown: String(src.clown || '').trim(),
+    second: String(src.second || '').trim(),
+    killer: String(src.killer || '').trim()
+  };
+}
+
+// Ajoute un joueur dans la guilde s'il n'y est pas encore.
+function ensureGuildMember(guild, name) {
+  if (!guild || !name) return;
+  const member = guild.membres.find(item => item.nom.toLowerCase() === name.toLowerCase());
+  if (!member) guild.membres.push({ nom: name, score: 0 });
+}
+
+// Remet les trophées en jeu, puis attribue ceux de la partie.
+function setGuildTrophees(guild, trophees) {
+  if (!guild) return;
+  guild.trophees = normalizeTrophees(trophees);
+  ['clown', 'second', 'killer'].forEach(key => {
+    if (guild.trophees[key]) ensureGuildMember(guild, guild.trophees[key]);
+  });
+}
+
+// Lit le joueur choisi pour un trophée.
+function readTrophySelect(id) {
+  const select = document.getElementById(id);
+  return select ? String(select.value || '').trim() : '';
+}
+
+// Remplit les listes de trophées avec les joueurs connus.
+function fillTrophySelects(players, guilds) {
+  const names = [];
+  const seen = {};
+  const guild = (guilds || []).find(item => item.nom === selectedGuild);
+  const source = [];
+  if (guild) guild.membres.forEach(member => source.push(member.nom));
+  (players || []).forEach(player => source.push(player.nom));
+  if (selectedWinner) source.push(selectedWinner);
+  source.forEach(nom => {
+    const key = String(nom || '').trim().toLowerCase();
+    if (!key || seen[key]) return;
+    seen[key] = true;
+    names.push(String(nom).trim());
+  });
+  ['trophyClown', 'trophySecond', 'trophyKiller'].forEach(id => {
+    const select = document.getElementById(id);
+    if (!select) return;
+    const current = select.value;
+    select.innerHTML = '<option value="">' + t('trophyNone') + '</option>' +
+      names.map(nom => '<option value="' + escapeHtml(nom) + '">' + escapeHtml(nom) + '</option>').join('');
+    if (current && names.some(nom => nom === current)) select.value = current;
+  });
 }
 
 // Ajoute un point au joueur dans la guilde choisie.
@@ -573,6 +633,7 @@ function saveHistoryEntry(winnerName, guild) {
   if (guild) {
     entry.guilde = guild.nom;
     entry.emoji = guild.emoji;
+    entry.trophees = normalizeTrophees(guild.trophees);
   }
   return authReady.then(() => historyRef().add(entry));
 }
@@ -666,6 +727,7 @@ function paintHistory(entries) {
       '<p><b>' + t('historyDate') + '</b> ' + escapeHtml(formatHistoryDate(entry.date)) + '</p>' +
       '<p><b>' + t('historyWinner') + '</b> ' + escapeHtml(entry.gagnant || '') + '</p>' +
       (entry.guilde ? '<p><b>' + t('guild') + '</b> ' + escapeHtml((entry.emoji ? entry.emoji + ' ' : '') + entry.guilde) + '</p>' : '') +
+      historyTropheeHtml(entry.trophees) +
       '</article>';
   }).join('');
 }
@@ -776,7 +838,7 @@ function fillGuildSelect(guilds, selected) {
 }
 
 // Construit les lignes d'un tableau de classement.
-function rankingRows(players) {
+function rankingRows(players, trophees) {
   const sorted = players.slice().sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, getLang()));
   const topScore = sorted.length ? sorted[0].score : null;
   const allZero = sorted.length > 0 && sorted.every(p => p.score === 0);
@@ -784,8 +846,30 @@ function rankingRows(players) {
     const crown = !allZero && topScore !== null && p.score === topScore
       ? '<span class="rank-crown" aria-hidden="true">👑</span>'
       : '';
-    return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(p.nom) + crown + '</td><td>' + p.score + '</td></tr>';
+    return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(p.nom) + crown + trophyMarks(p.nom, trophees) + '</td><td>' + p.score + '</td></tr>';
   }).join('');
+}
+
+// Affiche les trophées d'un joueur, à côté de son nom.
+function trophyMarks(name, trophees) {
+  const current = normalizeTrophees(trophees);
+  const key = String(name || '').toLowerCase();
+  let html = '';
+  if (current.clown && current.clown.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyClown') + '">🤡</span>';
+  if (current.second && current.second.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophySecond') + '">🥈</span>';
+  if (current.killer && current.killer.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyKiller') + '">🗡️</span>';
+  return html;
+}
+
+// Résume les trophées d'une partie dans l'historique.
+function historyTropheeHtml(trophees) {
+  const current = normalizeTrophees(trophees);
+  const lines = [];
+  if (current.clown) lines.push('🤡 ' + t('trophyClown') + ' : ' + current.clown);
+  if (current.second) lines.push('🥈 ' + t('trophySecond') + ' : ' + current.second);
+  if (current.killer) lines.push('🗡️ ' + t('trophyKiller') + ' : ' + current.killer);
+  if (!lines.length) return '';
+  return lines.map(line => '<p>' + escapeHtml(line) + '</p>').join('');
 }
 
 // Dessine le tableau du classement général.
@@ -805,10 +889,10 @@ function paintGuildRankings(guilds) {
   }
   box.innerHTML = '<h2 class="page-heading">' + t('rankingGuilds') + '</h2>' + guilds.map(guild => {
     const rows = guild.membres.length
-      ? rankingRows(guild.membres)
+      ? rankingRows(guild.membres, guild.trophees)
       : '<tr><td class="ranking-empty" colspan="3">' + t('guildNoPlayers') + '</td></tr>';
     return '<section class="guild-ranking">' +
-      '<h3>' + escapeHtml(guild.emoji + ' ' + guild.nom) + '</h3>' +
+      '<h3>' + escapeHtml(guild.emoji + ' ' + guild.nom + ' ' + guild.emoji) + '</h3>' +
       '<table class="ranking"><thead><tr>' +
       '<th>' + t('rank') + '</th><th>' + t('player') + '</th><th>' + t('score') + '</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table></section>';
@@ -868,10 +952,19 @@ function openWinner() {
   if (guildName) guildName.value = '';
   if (guildEmoji) guildEmoji.value = '';
   fillGuildEmojiPick();
+  const advanced = document.getElementById('advancedResults');
+  if (advanced) advanced.open = false;
+  ['trophyClown', 'trophySecond', 'trophyKiller'].forEach(id => {
+    const select = document.getElementById(id);
+    if (select) select.value = '';
+  });
   document.getElementById('winnerPopup').classList.remove('hidden');
   Promise.all([loadPlayers(), loadGuilds()]).then(([players, guilds]) => {
+    winnerPlayers = players;
+    winnerGuilds = guilds;
     fillWinnerSelect(players);
     fillGuildSelect(guilds);
+    fillTrophySelects(players, guilds);
   });
 }
 
@@ -884,6 +977,7 @@ function onWinnerSelect() {
   const adding = select.value === ADD_PLAYER;
   box.classList.toggle('hidden', !adding);
   selectedWinner = adding ? null : select.value;
+  fillTrophySelects(winnerPlayers, winnerGuilds);
   if (adding && input) input.focus();
 }
 
@@ -896,6 +990,7 @@ function onGuildSelect() {
   const adding = select.value === ADD_GUILD;
   box.classList.toggle('hidden', !adding);
   selectedGuild = adding ? null : select.value;
+  fillTrophySelects(winnerPlayers, winnerGuilds);
   if (adding) {
     fillGuildEmojiPick();
     if (input) input.focus();
@@ -988,6 +1083,12 @@ function confirmWinner() {
     chosenGuild = guilds.find(item => item.nom.toLowerCase() === guildName.toLowerCase()) || null;
     if (!chosenGuild) return Promise.reject(new Error('guilde manquante'));
     addGuildWin(guilds, guildName, winnerName);
+    chosenGuild = guilds.find(item => item.nom.toLowerCase() === guildName.toLowerCase()) || chosenGuild;
+    setGuildTrophees(chosenGuild, {
+      clown: readTrophySelect('trophyClown'),
+      second: readTrophySelect('trophySecond'),
+      killer: readTrophySelect('trophyKiller')
+    });
     return savePlayers(players).then(() => saveGuilds(guilds));
   }).then(() => {
     return saveHistoryEntry(winnerName, chosenGuild).catch(() => showToast(t('historyFail')));
@@ -1479,6 +1580,7 @@ window.addEventListener('loveletter-lang', () => {
     const addGuildOption = guildSelect.querySelector('option[value="' + ADD_GUILD + '"]');
     if (addGuildOption) addGuildOption.textContent = t('addGuild');
   }
+  if (document.getElementById('trophyClown')) fillTrophySelects(winnerPlayers, winnerGuilds);
   if (document.getElementById('rankingBody')) renderRanking();
   if (document.getElementById('historyList')) paintHistory(historyEntries);
   const banner = document.getElementById('historyBanner');

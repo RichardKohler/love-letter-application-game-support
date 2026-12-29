@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!--
+  Administration des joueurs.
+  Permet de retirer un joueur de tous les classements et de modifier ses scores de guilde.
+-->
+<html lang="fr" data-i18n-title="titleAdmin">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administration</title>
+<link rel="icon" type="image/png" href="../assets/icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
+<link rel="stylesheet" href="../css/styles.css?v=admin">
+<script src="../js/i18n.js?v=admin"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+</head>
+<body class="admin-page">
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<div id="adminConfirm" class="share hidden" role="dialog" aria-modal="true" aria-labelledby="adminConfirmText">
+  <div class="share-box">
+    <p id="adminConfirmText"></p>
+    <div class="share-actions">
+      <button class="primary" type="button" onclick="runAdminConfirm()" data-i18n="confirm">Confirmer</button>
+      <button type="button" onclick="closeAdminConfirm()" data-i18n="cancel">Annuler</button>
+    </div>
+  </div>
+</div>
+<button class="back-arrow" onclick="location.href='admin.html'" aria-label="Retour" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<main>
+  <h1>Love Letter</h1>
+  <p class="page-extension" data-i18n="favorTitle">Faveurs &amp; Trahisons</p>
+  <h2 class="page-heading" data-i18n="adminPlayers">Joueurs</h2>
+  <div id="adminPlayerList">
+    <p class="history-empty" data-i18n="loading">Chargement…</p>
+  </div>
+  <a class="big ghost" href="admin.html" data-i18n="back">Retour</a>
+</main>
+<script src="../js/game.js?v=admin"></script>
+<script src="../js/admin.js?v=admin"></script>
+</body>
+</html>
