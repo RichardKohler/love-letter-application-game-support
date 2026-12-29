@@ -12,15 +12,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=presets3">
-<script src="../js/cards.js?v=presets3"></script>
-<script src="../js/i18n.js?v=presets3"></script>
+<link rel="stylesheet" href="../css/styles.css?v=presets6">
+<script src="../js/cards.js?v=presets6"></script>
+<script src="../js/i18n.js?v=presets6"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<div id="deleteConfigPopup" class="share hidden" role="dialog" aria-modal="true" aria-labelledby="deleteConfigAsk">
+  <div class="share-box">
+    <p id="deleteConfigAsk" data-i18n="deleteConfigAsk">Êtes-vous sûr de vouloir supprimer cette configuration ?</p>
+    <p id="deleteConfigName"></p>
+    <div class="share-actions">
+      <button class="primary" type="button" onclick="confirmDeleteDeckConfig()" data-i18n="yes">Oui</button>
+      <button type="button" onclick="closeDeleteConfigPopup()" data-i18n="no">Non</button>
+    </div>
+  </div>
+</div>
 <button class="back-arrow" onclick="location.href='patch-menu.html'" aria-label="Retour" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
   <h1>Love Letter</h1>
@@ -49,6 +59,6 @@
   <div id="savedConfigList" class="config-list"></div>
   <a class="big ghost" href="patch-menu.html" data-i18n="back">Retour</a>
 </main>
-<script src="../js/configs.js?v=presets3"></script>
+<script src="../js/configs.js?v=presets6"></script>
 </body>
 </html>

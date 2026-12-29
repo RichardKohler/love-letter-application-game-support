@@ -16,6 +16,10 @@ let presetPlayers = 4;
 let presetBase = true;
 let presetExtension = false;
 let presetEvents = false;
+let gameConfigSymbol = CONFIG_SYMBOLS[0];
+let gameConfigPlayersMin = 2;
+let gameConfigPlayersMax = 4;
+let pendingDeleteConfigId = '';
 
 const configFirebase = {
   apiKey: "AIzaSyDew2krjYRsr4ka9OCTls-fjQPW1d5N0Kc",
@@ -140,7 +144,7 @@ function configImgHtml(r) {
 function configSetupRow(r, i) {
   const card = locCard(r);
   const qty = r.qty ? ' (' + r.qty + ')' : '';
-  return '<div class="role" data-config-setup="' + i + '">' + configImgHtml(r) +
+  return '<div class="role' + (configCounts[i] >= 1 ? ' picked' : '') + '" data-config-setup="' + i + '">' + configImgHtml(r) +
     '<div class="info"><b>' + r.v + ' · ' + card.name + qty + '</b></div>' +
     '<div class="ctrl"><button type="button" onclick="changeConfigCount(' + i + ',-1)">−</button><span data-config-count="' + i + '">' + configCounts[i] + '</span><button type="button" onclick="changeConfigCount(' + i + ',1)">+</button></div></div>';
 }
@@ -148,7 +152,7 @@ function configSetupRow(r, i) {
 // Affiche une ligne d'événement dans l'éditeur.
 function configEventRow(r, i) {
   const card = locCard(r);
-  return '<div class="role" data-config-setup="' + i + '">' + configImgHtml(r) +
+  return '<div class="role' + (configCounts[i] >= 1 ? ' picked' : '') + '" data-config-setup="' + i + '">' + configImgHtml(r) +
     '<div class="info"><b>' + r.v + ' · ' + card.name + '</b></div>' +
     '<input type="checkbox" data-config-event="' + i + '"' + (configCounts[i] > 0 ? ' checked' : '') + ' onchange="toggleConfigEvent(' + i + ', this.checked)" aria-label="' + t('enable') + ' ' + card.name + '"></div>';
 }
@@ -260,6 +264,8 @@ function renderConfigEditor() {
     ALL.forEach((_, i) => {
       const span = list.querySelector('[data-config-count="' + i + '"]');
       if (span) span.textContent = configCounts[i];
+      const row = list.querySelector('[data-config-setup="' + i + '"]');
+      if (row) row.classList.toggle('picked', configCounts[i] >= 1);
     });
   }
   syncConfigEventsPanel();
@@ -283,7 +289,7 @@ function renderSavedConfigs() {
       (cfg.base ? ' · ' + t('baseGame') : '') +
       (cfg.extension ? ' · ' + t('setupExpansion') : '') +
       (cfg.events ? ' · ' + t('events') : '') + '</p></div>' +
-      '<button type="button" class="admin-minus" onclick="deleteDeckConfig(\'' + configEscape(cfg.id) + '\')" aria-label="' + t('presetDelete') + '">−</button>' +
+      '<button type="button" class="admin-minus" onclick="askDeleteDeckConfig(\'' + configEscape(cfg.id) + '\')" aria-label="' + t('presetDelete') + '">−</button>' +
     '</article>'
   ).join('');
 }
@@ -313,6 +319,30 @@ function saveNewDeckConfig() {
     renderSavedConfigs();
     showConfigToast(t('presetSaved'));
   }).catch(() => showConfigToast(t('presetSaveFail')));
+}
+
+// Demande confirmation avant de supprimer une préconfiguration.
+function askDeleteDeckConfig(id) {
+  pendingDeleteConfigId = id;
+  const popup = document.getElementById('deleteConfigPopup');
+  const nameEl = document.getElementById('deleteConfigName');
+  const cfg = deckConfigs.find(item => item.id === id);
+  if (nameEl) nameEl.textContent = cfg ? cfg.symbole + ' ' + cfg.nom : '';
+  if (popup) popup.classList.remove('hidden');
+}
+
+// Ferme la confirmation de suppression sans rien effacer.
+function closeDeleteConfigPopup() {
+  pendingDeleteConfigId = '';
+  const popup = document.getElementById('deleteConfigPopup');
+  if (popup) popup.classList.add('hidden');
+}
+
+// Supprime la préconfiguration après confirmation.
+function confirmDeleteDeckConfig() {
+  const id = pendingDeleteConfigId;
+  closeDeleteConfigPopup();
+  if (id) deleteDeckConfig(id);
 }
 
 // Supprime une préconfiguration enregistrée.
@@ -433,6 +463,96 @@ function applyDeckConfig(id) {
   if (typeof showToast === 'function') showToast(t('presetLoaded'));
 }
 
+// Dessine la grille d'emojis de la popup d'enregistrement en partie.
+function fillGameConfigSymbolPick() {
+  const box = document.getElementById('gameConfigSymbolPick');
+  if (!box) return;
+  box.innerHTML = CONFIG_SYMBOLS.map(symbol =>
+    '<button type="button" class="' + (symbol === gameConfigSymbol ? 'selected' : '') + '" onclick="chooseGameConfigSymbol(\'' + symbol + '\')" aria-label="' + symbol + '">' + symbol + '</button>'
+  ).join('');
+}
+
+// Mémorise l'emoji choisi pour la configuration en cours.
+function chooseGameConfigSymbol(symbol) {
+  gameConfigSymbol = symbol;
+  fillGameConfigSymbolPick();
+}
+
+// Met à jour l'affichage de la plage de joueurs de la popup.
+function syncGameConfigPlayerRange() {
+  const minEl = document.getElementById('gameConfigPlayersMin');
+  const maxEl = document.getElementById('gameConfigPlayersMax');
+  if (minEl) minEl.textContent = gameConfigPlayersMin;
+  if (maxEl) maxEl.textContent = gameConfigPlayersMax;
+}
+
+// Change le minimum ou le maximum de joueurs de la popup.
+function changeGameConfigPlayers(which, delta) {
+  if (which === 'min') {
+    gameConfigPlayersMin = Math.max(CONFIG_MIN_PLAYERS, Math.min(CONFIG_MAX_PLAYERS, gameConfigPlayersMin + delta));
+    if (gameConfigPlayersMin > gameConfigPlayersMax) gameConfigPlayersMax = gameConfigPlayersMin;
+  } else {
+    gameConfigPlayersMax = Math.max(CONFIG_MIN_PLAYERS, Math.min(CONFIG_MAX_PLAYERS, gameConfigPlayersMax + delta));
+    if (gameConfigPlayersMax < gameConfigPlayersMin) gameConfigPlayersMin = gameConfigPlayersMax;
+  }
+  syncGameConfigPlayerRange();
+}
+
+// Ouvre la demande d'enregistrement de la configuration en cours.
+function openSaveConfigPopup() {
+  const popup = document.getElementById('saveConfigPopup');
+  const ask = document.getElementById('saveConfigAsk');
+  const form = document.getElementById('saveConfigForm');
+  if (!popup || !ask || !form) return;
+  ask.classList.remove('hidden');
+  form.classList.add('hidden');
+  popup.classList.remove('hidden');
+}
+
+// Passe de la confirmation au choix de l'emoji et de la plage de joueurs.
+function confirmSaveConfigAsk() {
+  const ask = document.getElementById('saveConfigAsk');
+  const form = document.getElementById('saveConfigForm');
+  if (!ask || !form) return;
+  ask.classList.add('hidden');
+  form.classList.remove('hidden');
+  fillGameConfigSymbolPick();
+  syncGameConfigPlayerRange();
+}
+
+// Ferme la popup d'enregistrement de configuration.
+function closeSaveConfigPopup() {
+  const popup = document.getElementById('saveConfigPopup');
+  if (popup) popup.classList.add('hidden');
+}
+
+// Enregistre la composition de la partie comme préconfiguration.
+function saveGameDeckConfig() {
+  const nameEl = document.getElementById('gameConfigName');
+  const nom = nameEl ? nameEl.value.trim() : '';
+  if (!nom) { if (typeof showToast === 'function') showToast(t('presetNeedName')); return; }
+  if (!gameConfigSymbol) { if (typeof showToast === 'function') showToast(t('presetNeedSymbol')); return; }
+  if (typeof counts === 'undefined' || counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0) === 0) {
+    if (typeof showToast === 'function') showToast(t('needCard'));
+    return;
+  }
+  const next = normalizeConfig({
+    id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    nom,
+    symbole: gameConfigSymbol,
+    joueursMin: gameConfigPlayersMin,
+    joueursMax: gameConfigPlayersMax,
+    counts: counts.slice()
+  });
+  loadDeckConfigs().then(() => saveDeckConfigs(deckConfigs.concat([next]))).then(() => {
+    if (nameEl) nameEl.value = '';
+    closeSaveConfigPopup();
+    if (typeof showToast === 'function') showToast(t('presetSaved'));
+  }).catch(() => {
+    if (typeof showToast === 'function') showToast(t('presetSaveFail'));
+  });
+}
+
 if (document.getElementById('configSetupList')) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initConfigPage);
   else initConfigPage();
@@ -446,4 +566,5 @@ window.addEventListener('loveletter-lang', () => {
   }
   if (document.getElementById('savedConfigList')) renderSavedConfigs();
   if (document.getElementById('presetPopup') && !document.getElementById('presetPopup').classList.contains('hidden')) renderPresetPopup();
+  if (document.getElementById('saveConfigForm') && !document.getElementById('saveConfigForm').classList.contains('hidden')) fillGameConfigSymbolPick();
 });

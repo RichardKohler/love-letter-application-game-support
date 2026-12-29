@@ -19,9 +19,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=presets2">
-<script src="../js/cards.js?v=presets2"></script>
-<script src="../js/i18n.js?v=presets2"></script>
+<link rel="stylesheet" href="../css/styles.css?v=presets6">
+<script src="../js/cards.js?v=presets6"></script>
+<script src="../js/i18n.js?v=presets6"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -70,6 +70,38 @@
     <div class="share-actions">
       <button class="primary" type="button" onclick="confirmWinner()" data-i18n="confirm">Confirmer</button>
       <button type="button" onclick="closeWinner()" data-i18n="cancel">Annuler</button>
+    </div>
+  </div>
+</div>
+<div id="saveConfigPopup" class="share hidden" role="dialog" aria-modal="true" aria-labelledby="saveConfigAskTitle">
+  <div class="share-box">
+    <div id="saveConfigAsk">
+      <p id="saveConfigAskTitle" data-i18n="saveConfigAsk">Voulez-vous enregistrer cette configuration ?</p>
+      <div class="share-actions">
+        <button class="primary" type="button" onclick="confirmSaveConfigAsk()" data-i18n="yes">Oui</button>
+        <button type="button" onclick="closeSaveConfigPopup()" data-i18n="no">Non</button>
+      </div>
+    </div>
+    <div id="saveConfigForm" class="hidden">
+      <p data-i18n="saveConfigDetails">Choisis un emoji et le nombre de joueurs.</p>
+      <label class="settings-row">
+        <span data-i18n="presetName">Nom</span>
+        <input id="gameConfigName" type="text" maxlength="40" data-i18n-placeholder="presetName" placeholder="Nom">
+      </label>
+      <p class="config-label" data-i18n="presetSymbol">Symbole</p>
+      <div id="gameConfigSymbolPick" class="emoji-pick" role="listbox" aria-label="Symbole" data-i18n-aria="presetSymbol"></div>
+      <div class="settings-row">
+        <span data-i18n="presetPlayersMin">Joueurs minimum</span>
+        <div class="ctrl"><button type="button" onclick="changeGameConfigPlayers('min',-1)">−</button><span id="gameConfigPlayersMin">2</span><button type="button" onclick="changeGameConfigPlayers('min',1)">+</button></div>
+      </div>
+      <div class="settings-row">
+        <span data-i18n="presetPlayersMax">Joueurs maximum</span>
+        <div class="ctrl"><button type="button" onclick="changeGameConfigPlayers('max',-1)">−</button><span id="gameConfigPlayersMax">4</span><button type="button" onclick="changeGameConfigPlayers('max',1)">+</button></div>
+      </div>
+      <div class="share-actions">
+        <button class="primary" type="button" onclick="saveGameDeckConfig()" data-i18n="presetSave">Enregistrer la préconfiguration</button>
+        <button type="button" onclick="closeSaveConfigPopup()" data-i18n="cancel">Annuler</button>
+      </div>
     </div>
   </div>
 </div>
@@ -133,6 +165,7 @@
     <div class="bar">
       <button onclick="copyLink()" data-i18n="copyLink">Copier le lien</button>
       <button onclick="showRules('game')" data-i18n="rules">Règles</button>
+      <button class="save-config" type="button" onclick="openSaveConfigPopup()" data-i18n="saveGameConfig">Enregistrer cette configuration</button>
       <button class="home-return" onclick="show('home')" data-i18n="backHome">Retour à l'accueil</button>
     </div>
   </section>
@@ -158,7 +191,7 @@
     <button class="big ghost" onclick="show(backTo)" data-i18n="back">Retour</button>
   </section>
 </main>
-<script src="../js/game.js?v=presets2"></script>
-<script src="../js/configs.js?v=presets2"></script>
+<script src="../js/game.js?v=presets6"></script>
+<script src="../js/configs.js?v=presets6"></script>
 </body>
 </html>

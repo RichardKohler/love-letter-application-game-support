@@ -87,6 +87,7 @@ function show(id) {
   }
   if (id === 'game') renderGame();
   if (id !== 'game') closeWinner();
+  if (id !== 'game' && typeof closeSaveConfigPopup === 'function') closeSaveConfigPopup();
 }
 
 // Revient à l'écran précédent.
@@ -94,6 +95,11 @@ function goBack() {
   const presetPopup = document.getElementById('presetPopup');
   if (presetPopup && !presetPopup.classList.contains('hidden')) {
     if (typeof closePresetPopup === 'function') closePresetPopup();
+    return;
+  }
+  const saveConfigPopup = document.getElementById('saveConfigPopup');
+  if (saveConfigPopup && !saveConfigPopup.classList.contains('hidden')) {
+    if (typeof closeSaveConfigPopup === 'function') closeSaveConfigPopup();
     return;
   }
   if (current === 'rulesPage' || current === 'gameRulesPage') show(backTo);
@@ -132,7 +138,7 @@ function newGame() {
 function setupRow(r, i) {
   const card = locCard(r);
   const qty = r.qty ? ' (' + r.qty + ')' : '';
-  return '<div class="role" data-setup="' + i + '">' + imgHtml(r) +
+  return '<div class="role' + (counts[i] >= 1 ? ' picked' : '') + '" data-setup="' + i + '">' + imgHtml(r) +
     '<div class="info"><b>' + r.v + ' · ' + card.name + qty + '</b></div>' +
     '<div class="ctrl"><button onclick="change(' + i + ',-1)">−</button><span data-count="' + i + '">' + counts[i] + '</span><button onclick="change(' + i + ',1)">+</button></div></div>';
 }
@@ -140,7 +146,7 @@ function setupRow(r, i) {
 // Affiche une ligne d'événement dans la composition.
 function eventSetupRow(r, i) {
   const card = locCard(r);
-  return '<div class="role" data-setup="' + i + '">' + imgHtml(r) +
+  return '<div class="role' + (counts[i] >= 1 ? ' picked' : '') + '" data-setup="' + i + '">' + imgHtml(r) +
     '<div class="info"><b>' + r.v + ' · ' + card.name + '</b></div>' +
     '<input type="checkbox" data-event="' + i + '"' + (counts[i] > 0 ? ' checked' : '') + ' onchange="toggleEvent(' + i + ', this.checked)" aria-label="' + t('enable') + ' ' + card.name + '"></div>';
 }
@@ -217,6 +223,8 @@ function renderSetup(preserve) {
     ALL.forEach((_, i) => {
       const span = list.querySelector('[data-count="' + i + '"]');
       if (span) span.textContent = counts[i];
+      const row = list.querySelector('[data-setup="' + i + '"]');
+      if (row) row.classList.toggle('picked', counts[i] >= 1);
     });
   }
   syncEventsPanel();
@@ -1291,6 +1299,11 @@ function swipeBack() {
   const presetPopup = document.getElementById('presetPopup');
   if (presetPopup && !presetPopup.classList.contains('hidden')) {
     if (typeof closePresetPopup === 'function') closePresetPopup();
+    return;
+  }
+  const saveConfigPopup = document.getElementById('saveConfigPopup');
+  if (saveConfigPopup && !saveConfigPopup.classList.contains('hidden')) {
+    if (typeof closeSaveConfigPopup === 'function') closeSaveConfigPopup();
     return;
   }
   const prev = navStack.pop() || (current === 'rulesPage' || current === 'gameRulesPage' ? backTo : 'home');
