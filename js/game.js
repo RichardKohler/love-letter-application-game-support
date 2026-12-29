@@ -78,6 +78,8 @@ let left = ALL.map(() => 0);     // cartes encore en jeu
 let backTo = 'home';
 let current = 'home';
 let eventsOpen = false;
+let baseSetupOpen = true;
+let extSetupOpen = true;
 let drawnEvent = null;
 let gameId = null;
 const DEFAULT_PLAYERS = [
@@ -168,6 +170,8 @@ function imgHtml(r) {
 function newGame() {
   counts = ALL.map(() => 0);
   eventsOpen = false;
+  baseSetupOpen = true;
+  extSetupOpen = true;
   drawnEvent = null;
   gameId = null;
   stopGameListen();
@@ -232,15 +236,26 @@ function v2SetupOrder() {
   return EXT_V2.map((r, i) => ({ r, i })).sort((a, b) => a.r.v - b.r.v || locCard(a.r).name.localeCompare(locCard(b.r).name, getLang()));
 }
 
+// Construit un bloc pliable de la composition du paquet.
+function setupSection(id, title, body, open) {
+  return '<details class="setup-section" id="' + id + '"' + (open ? ' open' : '') + ' ontoggle="onSetupSectionToggle(this)">' +
+    '<summary class="rules-section">' + title + '</summary>' +
+    '<div class="setup-section-body">' + body + '</div></details>';
+}
+
+// Mémorise si le jeu de base ou l'extension est plié.
+function onSetupSectionToggle(el) {
+  if (el.id === 'setupBase') baseSetupOpen = el.open;
+  if (el.id === 'setupExt') extSetupOpen = el.open;
+}
+
 // Dessine l'écran de composition du paquet.
 function renderSetup(preserve) {
   const list = document.getElementById('setupList');
   if (!list.dataset.ready) {
     list.innerHTML =
-      '<h3 class="rules-section">' + t('baseGame') + '</h3>' +
-      ROLES.map((r, i) => setupRow(r, i)).join('') +
-      '<h3 class="rules-section">' + t('expansion') + '</h3>' +
-      v2SetupOrder().map(({ r, i }) => setupRow(r, ROLES.length + i)).join('') +
+      setupSection('setupBase', t('baseGame'), ROLES.map((r, i) => setupRow(r, i)).join(''), baseSetupOpen) +
+      setupSection('setupExt', t('setupExpansion'), v2SetupOrder().map(({ r, i }) => setupRow(r, ROLES.length + i)).join(''), extSetupOpen) +
       '<div class="events-head"><input type="checkbox" id="eventsEnabled" onchange="toggleEventsEnabled(this.checked)"><h3>' + t('events') + '</h3></div>' +
       '<div id="eventsSetup" class="hidden">' +
       EVENTS.map((r, i) => eventSetupRow(r, EVENT_START + i)).join('') +
