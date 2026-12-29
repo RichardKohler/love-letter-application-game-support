@@ -27,7 +27,7 @@ html.font-grand { --font-scale: 1.2; }
     body.home-screen .home-extension,
     body.home-screen .subtitle { text-shadow: 0 0 8px #fff8e6, 0 1px 2px #fff8e6, 0 0 16px rgba(255, 248, 230, 0.95); }
     body.home-screen .home-footer { color: #fff8e6; background: linear-gradient(to top, rgba(59, 29, 29, 0.72), rgba(59, 29, 29, 0)); text-shadow: 0 1px 2px rgba(59, 29, 29, 0.8); }
-    body.home-screen #home:not(.hidden) { justify-content: flex-end; padding-bottom: calc(56px + 0.5 * 57px - 42.75px); margin-top: 0; transform: none; }
+    body.home-screen #home:not(.hidden) { justify-content: flex-end; padding-bottom: calc(56px + 0.5 * 57px - 42.75px + 28.5px); margin-top: 0; transform: none; }
     .home-pair { display: flex; gap: 8px; width: 100%; }
     .home-pair .big { width: 33.333%; flex: 1 1 33.333%; margin: 8px 0; }
     #home .home-rules { order: 1; height: 52px; padding-top: 6px; padding-bottom: 6px; }
@@ -62,8 +62,8 @@ html.font-grand { --font-scale: 1.2; }
   body.home-screen .page-extension { display: none; }
   .page-heading { text-align: center; color: #7a1f3d; margin: 4px 0 12px; }
   @media (max-width: 700px) {
-    body.home-screen h1 { font-family: "SiteDigits", "IM Fell English", Georgia, serif; font-weight: bold; transform: translateY(calc(-5px + 28.5px)); }
-    body.home-screen .home-extension { font-size: 30px; transform: translateY(calc(-10px + 28.5px)); }
+    body.home-screen h1 { font-family: "SiteDigits", "IM Fell English", Georgia, serif; font-weight: bold; transform: translateY(calc(-5px + 28.5px + 10px)); }
+    body.home-screen .home-extension { font-size: 30px; transform: translateY(calc(-10px + 28.5px + 10px)); }
     body.home-screen #home button.big { font-family: "SiteDigits", "IM Fell English", Georgia, serif; }
     body.home-screen #home > button.big { font-size: calc(21.6px * var(--font-scale)); height: 57px; padding-top: 0; padding-bottom: 0; }
   }
