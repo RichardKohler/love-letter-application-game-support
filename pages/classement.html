@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Page de classement.
-  Affiche les joueurs et leurs scores, avec mise à jour en direct.
+  Affiche le classement général, puis un classement pour chaque guilde.
   Sur mobile, un geste vers le bas relit le classement.
 -->
 <html lang="fr" data-i18n-title="titleRanking">
@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=home-title-fixed">
-<script src="../js/i18n.js?v=font-size"></script>
+<link rel="stylesheet" href="../css/styles.css?v=guildes-reset">
+<script src="../js/i18n.js?v=guildes-reset"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -24,7 +24,7 @@
 <main>
   <h1>Love Letter</h1>
   <p class="page-extension" data-i18n="favorTitle">Faveurs &amp; Trahisons</p>
-  <h2 class="page-heading" data-i18n="ranking">Classement</h2>
+  <h2 class="page-heading" data-i18n="rankingGeneral">Classement général</h2>
   <div id="rankRefresh" class="rank-refresh hidden" role="status" aria-live="polite">
     <span class="rank-spinner" aria-hidden="true"></span>
     <span data-i18n="refreshing">Actualisation…</span>
@@ -43,8 +43,9 @@
       </tr>
     </tbody>
   </table>
+  <div id="guildRankings"></div>
   <a class="big ghost" href="index.html" data-i18n="backHome">Retour à l'accueil</a>
 </main>
-<script src="../js/game.js?v=lang"></script>
+<script src="../js/game.js?v=guildes-reset"></script>
 </body>
 </html>

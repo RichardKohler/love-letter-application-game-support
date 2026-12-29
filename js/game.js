@@ -92,7 +92,11 @@ const DEFAULT_PLAYERS = [
 ];
 const OLD_DEMO_SCORES = { julien: 1240, antoine: 980, richard: 750 };
 const ADD_PLAYER = '__add__';
+const ADD_GUILD = '__add_guild__';
+const GUILD_EMOJIS = ['🛡️', '⚔️', '👑', '🏰', '🐉', '🦁', '🐺', '🦅', '🔥', '⭐', '🌙', '💎', '🎯', '🎲', '🃏', '🏆'];
 let selectedWinner = null;
+let selectedGuild = null;
+let selectedGuildEmoji = GUILD_EMOJIS[0];
 let stopListen = null;
 let applyingRemote = false;
 let navStack = [];
@@ -126,6 +130,8 @@ function show(id) {
   ['home','setup','game','join','rulesPage','gameRulesPage'].forEach(s => document.getElementById(s).classList.add('hidden'));
   document.getElementById(id).classList.remove('hidden');
   document.getElementById('backBtn').classList.toggle('hidden', id === 'home');
+  const resetBtn = document.getElementById('resetBtn');
+  if (resetBtn) resetBtn.classList.toggle('hidden', id !== 'game');
   document.body.classList.toggle('home-screen', id === 'home');
   setHomeZoomLock(id === 'home');
   if (id !== 'setup') cancelEventTipHold();
@@ -295,13 +301,20 @@ function startGame() {
   return true;
 }
 
+// Donne l'ordre d'affichage des cartes encore en jeu, par numéro croissant.
+function gameCardOrder() {
+  return ALL.map((r, i) => ({ r, i }))
+    .filter(({ i }) => i < EVENT_START && counts[i] > 0)
+    .sort((a, b) => a.r.v - b.r.v || locCard(a.r).name.localeCompare(locCard(b.r).name, getLang()));
+}
+
 // Dessine les cartes encore en jeu.
 function renderGame() {
   renderDrawnEvent();
   const list = document.getElementById('gameList');
   const key = counts.join(',');
   if (list.dataset.key !== key) {
-    list.innerHTML = ALL.map((r, i) => i >= EVENT_START || counts[i] === 0 ? '' :
+    list.innerHTML = gameCardOrder().map(({ r, i }) =>
       '<div class="role' + (left[i] === 0 ? ' empty' : '') + '" data-role="' + i + '">' + imgHtml(r) +
       '<div class="info"><b>' + r.v + ' · ' + locCard(r).name + '</b><br><small data-left="' + i + '">' + left[i] + ' ' + t('of') + ' ' + counts[i] + '</small></div>' +
       '<div class="ctrl"><button onclick="play(' + i + ',-1)">−</button><span data-left-count="' + i + '">' + left[i] + '</span><button onclick="play(' + i + ',1)">+</button></div></div>'
@@ -324,6 +337,16 @@ function renderGame() {
 
 // Met à jour le nombre restant d'une carte pendant la partie.
 function play(i, d) { left[i] = Math.min(counts[i], Math.max(0, left[i] + d)); save(); publishGameLink(); writeGame(); renderGame(); }
+
+// Remet les cartes encore en jeu à la composition de départ.
+function resetGame() {
+  left = counts.slice();
+  save();
+  publishGameLink();
+  writeGame();
+  renderGame();
+  showToast(t('gameReset'));
+}
 
 // Construit le bloc de règle d'une carte.
 function rulesCard(r, extra) {
@@ -488,7 +511,53 @@ function loadPlayers() {
 // Enregistre les joueurs et leurs scores.
 function savePlayers(players) {
   if (!db) return Promise.reject(new Error('Firestore indisponible'));
-  return authReady.then(() => playersRef().set({ joueurs: normalizePlayers(players), updatedAt: Date.now() }));
+  return authReady.then(() => playersRef().set({ joueurs: normalizePlayers(players), updatedAt: Date.now() }, { merge: true }));
+}
+
+// Nettoie la liste des guildes lue dans Firestore.
+function normalizeGuilds(list) {
+  const seen = {};
+  const out = [];
+  (Array.isArray(list) ? list : []).forEach(item => {
+    const nom = String(item && item.nom != null ? item.nom : '').trim();
+    const emoji = String(item && item.emoji != null ? item.emoji : '').trim();
+    if (!nom || !emoji) return;
+    const key = nom.toLowerCase();
+    if (seen[key]) return;
+    seen[key] = true;
+    const membres = normalizePlayers(item && item.membres);
+    out.push({
+      id: String(item && item.id ? item.id : nom),
+      nom,
+      emoji,
+      membres
+    });
+  });
+  return out;
+}
+
+// Lit les guildes et les scores de leurs membres.
+function loadGuilds() {
+  if (!db) return Promise.resolve([]);
+  return authReady.then(() => playersRef().get()).then(doc => {
+    return doc.exists && doc.data() ? normalizeGuilds(doc.data().guildes) : [];
+  }).catch(() => []);
+}
+
+// Enregistre les guildes sans écraser le classement général.
+function saveGuilds(guilds) {
+  if (!db) return Promise.reject(new Error('Firestore indisponible'));
+  return authReady.then(() => playersRef().set({ guildes: normalizeGuilds(guilds), updatedAt: Date.now() }, { merge: true }));
+}
+
+// Ajoute un point au joueur dans la guilde choisie.
+function addGuildWin(guilds, guildName, winnerName) {
+  const guild = guilds.find(item => item.nom.toLowerCase() === guildName.toLowerCase());
+  if (!guild) return guilds;
+  const member = guild.membres.find(item => item.nom.toLowerCase() === winnerName.toLowerCase());
+  if (member) member.score += 1;
+  else guild.membres.push({ nom: winnerName, score: 1 });
+  return guilds;
 }
 
 // Retourne la collection Firestore de l'historique des parties.
@@ -497,12 +566,17 @@ function historyRef() {
 }
 
 // Enregistre une partie terminée avec le gagnant et la date.
-function saveHistoryEntry(winnerName) {
+function saveHistoryEntry(winnerName, guild) {
   if (!db) return Promise.reject(new Error('Firestore indisponible'));
-  return authReady.then(() => historyRef().add({
+  const entry = {
     gagnant: winnerName,
     date: firebase.firestore.Timestamp.now()
-  }));
+  };
+  if (guild) {
+    entry.guilde = guild.nom;
+    entry.emoji = guild.emoji;
+  }
+  return authReady.then(() => historyRef().add(entry));
 }
 
 // Lit la date d'une partie, qu'elle vienne de Firestore ou d'un ancien enregistrement.
@@ -593,6 +667,7 @@ function paintHistory(entries) {
     return '<article class="history-card">' +
       '<p><b>' + t('historyDate') + '</b> ' + escapeHtml(formatHistoryDate(entry.date)) + '</p>' +
       '<p><b>' + t('historyWinner') + '</b> ' + escapeHtml(entry.gagnant || '') + '</p>' +
+      (entry.guilde ? '<p><b>' + t('guild') + '</b> ' + escapeHtml((entry.emoji ? entry.emoji + ' ' : '') + entry.guilde) + '</p>' : '') +
       '</article>';
   }).join('');
 }
@@ -673,14 +748,41 @@ function fillWinnerSelect(players, selected) {
   onWinnerSelect();
 }
 
-// Dessine le tableau du classement.
-function paintRanking(players) {
-  const body = document.getElementById('rankingBody');
-  if (!body) return;
+// Dessine la grille d'emojis pour créer une guilde.
+function fillGuildEmojiPick() {
+  const box = document.getElementById('guildEmojiPick');
+  if (!box) return;
+  box.innerHTML = GUILD_EMOJIS.map(emoji =>
+    '<button type="button" class="' + (emoji === selectedGuildEmoji ? 'selected' : '') + '" onclick="chooseGuildEmoji(\'' + emoji + '\')" aria-label="' + emoji + '">' + emoji + '</button>'
+  ).join('');
+}
+
+// Mémorise l'emoji choisi pour la nouvelle guilde.
+function chooseGuildEmoji(emoji) {
+  selectedGuildEmoji = emoji;
+  const custom = document.getElementById('guildNewEmoji');
+  if (custom) custom.value = '';
+  fillGuildEmojiPick();
+}
+
+// Remplit la liste des guildes pour annoncer un vainqueur.
+function fillGuildSelect(guilds, selected) {
+  const select = document.getElementById('guildSelect');
+  if (!select) return;
+  select.innerHTML = guilds.map(g => '<option value="' + escapeHtml(g.nom) + '">' + escapeHtml(g.emoji + ' ' + g.nom) + '</option>').join('') +
+    '<option value="' + ADD_GUILD + '">' + t('addGuild') + '</option>';
+  if (selected && guilds.some(g => g.nom === selected)) select.value = selected;
+  else if (guilds.length) select.value = guilds[0].nom;
+  else select.value = ADD_GUILD;
+  onGuildSelect();
+}
+
+// Construit les lignes d'un tableau de classement.
+function rankingRows(players) {
   const sorted = players.slice().sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, getLang()));
   const topScore = sorted.length ? sorted[0].score : null;
   const allZero = sorted.length > 0 && sorted.every(p => p.score === 0);
-  body.innerHTML = sorted.map((p, i) => {
+  return sorted.map((p, i) => {
     const crown = !allZero && topScore !== null && p.score === topScore
       ? '<span class="rank-crown" aria-hidden="true">👑</span>'
       : '';
@@ -688,31 +790,66 @@ function paintRanking(players) {
   }).join('');
 }
 
+// Dessine le tableau du classement général.
+function paintRanking(players) {
+  const body = document.getElementById('rankingBody');
+  if (!body) return;
+  body.innerHTML = rankingRows(players);
+}
+
+// Dessine un classement pour chaque guilde, sous le classement général.
+function paintGuildRankings(guilds) {
+  const box = document.getElementById('guildRankings');
+  if (!box) return;
+  if (!guilds.length) {
+    box.innerHTML = '<h2 class="page-heading">' + t('rankingGuilds') + '</h2><p class="guild-empty">' + t('guildEmpty') + '</p>';
+    return;
+  }
+  box.innerHTML = '<h2 class="page-heading">' + t('rankingGuilds') + '</h2>' + guilds.map(guild => {
+    const rows = guild.membres.length
+      ? rankingRows(guild.membres)
+      : '<tr><td class="ranking-empty" colspan="3">' + t('guildNoPlayers') + '</td></tr>';
+    return '<section class="guild-ranking">' +
+      '<h3>' + escapeHtml(guild.emoji + ' ' + guild.nom) + '</h3>' +
+      '<table class="ranking"><thead><tr>' +
+      '<th>' + t('rank') + '</th><th>' + t('player') + '</th><th>' + t('score') + '</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table></section>';
+  }).join('');
+}
+
+// Affiche le classement général et les classements de guildes.
+function paintRankingPage(players, guilds) {
+  paintRanking(players);
+  paintGuildRankings(guilds || []);
+}
+
 // Charge puis affiche le classement.
 function renderRanking() {
   if (!document.getElementById('rankingBody')) return;
-  loadPlayers().then(paintRanking);
+  Promise.all([loadPlayers(), loadGuilds()]).then(([players, guilds]) => paintRankingPage(players, guilds));
 }
 
 // Écoute le classement en direct.
 function listenRanking() {
   if (!document.getElementById('rankingBody')) return;
   if (!db) {
-    paintRanking(DEFAULT_PLAYERS);
+    paintRankingPage(DEFAULT_PLAYERS, []);
     return;
   }
   authReady.then(() => {
     playersRef().onSnapshot(doc => {
-      const stored = doc.exists && doc.data() ? normalizePlayers(doc.data().joueurs) : [];
+      const data = doc.exists && doc.data() ? doc.data() : {};
+      const stored = normalizePlayers(data.joueurs);
+      const guilds = normalizeGuilds(data.guildes);
       if (!stored.length) {
-        loadPlayers().then(paintRanking);
+        loadPlayers().then(players => paintRankingPage(players, guilds));
         return;
       }
       if (applyDemoScores(stored)) {
-        savePlayers(stored).then(() => paintRanking(stored));
+        savePlayers(stored).then(() => paintRankingPage(stored, guilds));
         return;
       }
-      paintRanking(stored);
+      paintRankingPage(stored, guilds);
     }, () => renderRanking());
   }).catch(() => renderRanking());
 }
@@ -720,12 +857,24 @@ function listenRanking() {
 // Ouvre la fenêtre d'annonce du vainqueur.
 function openWinner() {
   selectedWinner = null;
+  selectedGuild = null;
+  selectedGuildEmoji = GUILD_EMOJIS[0];
   const box = document.getElementById('winnerNewBox');
   const input = document.getElementById('winnerNewName');
+  const guildBox = document.getElementById('guildNewBox');
+  const guildName = document.getElementById('guildNewName');
+  const guildEmoji = document.getElementById('guildNewEmoji');
   if (box) box.classList.add('hidden');
   if (input) input.value = '';
+  if (guildBox) guildBox.classList.add('hidden');
+  if (guildName) guildName.value = '';
+  if (guildEmoji) guildEmoji.value = '';
+  fillGuildEmojiPick();
   document.getElementById('winnerPopup').classList.remove('hidden');
-  loadPlayers().then(players => fillWinnerSelect(players));
+  Promise.all([loadPlayers(), loadGuilds()]).then(([players, guilds]) => {
+    fillWinnerSelect(players);
+    fillGuildSelect(guilds);
+  });
 }
 
 // Affiche le champ de nouveau nom si besoin.
@@ -738,6 +887,21 @@ function onWinnerSelect() {
   box.classList.toggle('hidden', !adding);
   selectedWinner = adding ? null : select.value;
   if (adding && input) input.focus();
+}
+
+// Affiche le formulaire de création de guilde si besoin.
+function onGuildSelect() {
+  const select = document.getElementById('guildSelect');
+  const box = document.getElementById('guildNewBox');
+  const input = document.getElementById('guildNewName');
+  if (!select || !box) return;
+  const adding = select.value === ADD_GUILD;
+  box.classList.toggle('hidden', !adding);
+  selectedGuild = adding ? null : select.value;
+  if (adding) {
+    fillGuildEmojiPick();
+    if (input) input.focus();
+  }
 }
 
 // Ajoute un nouveau joueur au classement.
@@ -764,28 +928,71 @@ function addWinnerName() {
   }).catch(() => showToast(t('addNameFail')));
 }
 
+// Crée une nouvelle guilde avec un nom et un emoji.
+function addGuild() {
+  const input = document.getElementById('guildNewName');
+  const custom = document.getElementById('guildNewEmoji');
+  const nom = input ? input.value.trim() : '';
+  const emoji = ((custom && custom.value.trim()) || selectedGuildEmoji || '').trim();
+  if (!nom) {
+    showToast(t('needGuild'));
+    return;
+  }
+  if (!emoji) {
+    showToast(t('needGuildEmoji'));
+    return;
+  }
+  loadGuilds().then(guilds => {
+    const existing = guilds.find(g => g.nom.toLowerCase() === nom.toLowerCase());
+    if (existing) {
+      fillGuildSelect(guilds, existing.nom);
+      if (input) input.value = '';
+      if (custom) custom.value = '';
+      return;
+    }
+    guilds.push({ id: 'guilde-' + Date.now().toString(36), nom, emoji, membres: [] });
+    return saveGuilds(guilds).then(() => {
+      fillGuildSelect(guilds, nom);
+      if (input) input.value = '';
+      if (custom) custom.value = '';
+      renderRanking();
+    });
+  }).catch(() => showToast(t('addGuildFail')));
+}
+
 // Ferme la fenêtre du vainqueur.
 function closeWinner() {
   const popup = document.getElementById('winnerPopup');
   if (popup) popup.classList.add('hidden');
 }
 
-// Enregistre le vainqueur, augmente son score et ajoute la partie à l'historique.
+// Enregistre le vainqueur, la guilde, les scores et l'historique.
 function confirmWinner() {
   const select = document.getElementById('winnerSelect');
+  const guildSelect = document.getElementById('guildSelect');
   if (select && select.value && select.value !== ADD_PLAYER) selectedWinner = select.value;
+  if (guildSelect && guildSelect.value && guildSelect.value !== ADD_GUILD) selectedGuild = guildSelect.value;
   if (!selectedWinner) {
     showToast(t('choosePlayer'));
     return;
   }
+  if (!selectedGuild) {
+    showToast(t('chooseGuild'));
+    return;
+  }
   const winnerName = selectedWinner;
-  loadPlayers().then(players => {
+  const guildName = selectedGuild;
+  let chosenGuild = null;
+  Promise.all([loadPlayers(), loadGuilds()]).then(([players, guilds]) => {
     const player = players.find(item => item.nom.toLowerCase() === winnerName.toLowerCase());
     if (player) player.score += 1;
     else players.push({ nom: winnerName, score: 1 });
-    return savePlayers(players);
+    chosenGuild = guilds.find(item => item.nom.toLowerCase() === guildName.toLowerCase()) || null;
+    if (!chosenGuild) return Promise.reject(new Error('guilde manquante'));
+    addGuildWin(guilds, guildName, winnerName);
+    return savePlayers(players).then(() => saveGuilds(guilds));
   }).then(() => {
-    return saveHistoryEntry(winnerName).catch(() => showToast(t('historyFail')));
+    return saveHistoryEntry(winnerName, chosenGuild).catch(() => showToast(t('historyFail')));
   }).then(() => {
     const announce = document.getElementById('winnerAnnounce');
     announce.textContent = t('winner') + ' ' + winnerName;
@@ -1185,8 +1392,8 @@ function refreshRankingFromPull() {
   if (!document.getElementById('rankingBody')) return Promise.resolve();
   setRankRefresh(true);
   const started = Date.now();
-  return loadPlayers().then(players => {
-    paintRanking(players);
+  return Promise.all([loadPlayers(), loadGuilds()]).then(([players, guilds]) => {
+    paintRankingPage(players, guilds);
   }).catch(() => {}).then(() => {
     const wait = Math.max(0, 450 - (Date.now() - started));
     return new Promise(resolve => setTimeout(resolve, wait));
@@ -1269,6 +1476,12 @@ window.addEventListener('loveletter-lang', () => {
     const add = select.querySelector('option[value="' + ADD_PLAYER + '"]');
     if (add) add.textContent = t('addName');
   }
+  const guildSelect = document.getElementById('guildSelect');
+  if (guildSelect && guildSelect.options.length) {
+    const addGuildOption = guildSelect.querySelector('option[value="' + ADD_GUILD + '"]');
+    if (addGuildOption) addGuildOption.textContent = t('addGuild');
+  }
+  if (document.getElementById('rankingBody')) renderRanking();
   if (document.getElementById('historyList')) paintHistory(historyEntries);
   const banner = document.getElementById('historyBanner');
   if (banner && banner.dataset.winner && !banner.classList.contains('hidden')) {
