@@ -135,7 +135,11 @@ function show(id) {
   document.body.classList.toggle('home-screen', id === 'home');
   setHomeZoomLock(id === 'home');
   if (id !== 'setup') cancelEventTipHold();
-  if (id === 'setup') renderSetup();
+  if (id === 'setup') {
+    const hasDeck = counts.slice(0, EVENT_START).some(n => n > 0);
+    if (hasDeck) eventsOpen = eventsOpen || counts.slice(EVENT_START).some(n => n > 0);
+    renderSetup(hasDeck);
+  }
   if (id === 'game') renderGame();
   if (id !== 'game') closeWinner();
 }
@@ -143,6 +147,11 @@ function show(id) {
 // Revient à l'écran précédent.
 function goBack() {
   if (current === 'rulesPage' || current === 'gameRulesPage') show(backTo);
+  else if (current === 'game') {
+    goingBack = true;
+    show('setup');
+    goingBack = false;
+  }
   else show('home');
 }
 
@@ -255,13 +264,25 @@ function renderSetup(preserve) {
 // Augmente ou diminue le nombre d'exemplaires d'une carte.
 function change(i, d) { counts[i] = Math.max(0, counts[i] + d); renderSetup(); }
 
-// Tire au hasard un événement parmi ceux activés.
-function drawEvent() {
+// Liste les événements cochés dans la composition du paquet.
+function selectedEvents() {
   const picked = [];
-  if (eventsOpen) {
-    EVENTS.forEach((_, n) => { if (counts[EVENT_START + n] > 0) picked.push(n); });
+  EVENTS.forEach((_, n) => { if (counts[EVENT_START + n] > 0) picked.push(n); });
+  return picked;
+}
+
+// Tire au hasard un événement parmi ceux sélectionnés.
+function drawEvent(avoidCurrent) {
+  const picked = selectedEvents();
+  if (!picked.length) {
+    drawnEvent = null;
+    return;
   }
-  drawnEvent = picked.length ? picked[Math.floor(Math.random() * picked.length)] : null;
+  let pool = picked;
+  if (avoidCurrent && drawnEvent != null && picked.length > 1) {
+    pool = picked.filter(n => n !== drawnEvent);
+  }
+  drawnEvent = pool[Math.floor(Math.random() * pool.length)];
 }
 
 // Affiche l'événement tiré au début de la partie.
@@ -341,6 +362,7 @@ function play(i, d) { left[i] = Math.min(counts[i], Math.max(0, left[i] + d)); s
 // Remet les cartes encore en jeu à la composition de départ.
 function resetGame() {
   left = counts.slice();
+  if (drawnEvent != null) drawEvent(true);
   save();
   publishGameLink();
   writeGame();
