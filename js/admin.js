@@ -4,6 +4,7 @@ const ADMIN_PASSWORD = "J'adoreboiredel'eau";
 const ADMIN_RECOVERY_EMAIL = 'richard.kohler1@gmail.com';
 const ADMIN_MAIL_KEY = 'loveletter-admin-mail';
 const ADMIN_MAIL_WAIT_MS = 120000;
+const ADMIN_FACE_KEY = 'loveletter-admin-face';
 let adminConfirmAction = null;
 let adminHistoryEntries = [];
 let adminGuilds = [];
@@ -14,26 +15,163 @@ function isAdminOpen() {
   return sessionStorage.getItem(ADMIN_SESSION_KEY) === '1';
 }
 
-// Ouvre la demande de mot de passe depuis le menu Paramètres.
-function openAdminGate() {
-  if (isAdminOpen()) {
-    location.href = 'admin.html';
-    return;
+// Convertit un buffer en texte base64url, pour mémoriser l'identifiant Face ID.
+function bufferToBase64Url(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let text = '';
+  bytes.forEach(byte => { text += String.fromCharCode(byte); });
+  return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+// Relit un identifiant Face ID mémorisé.
+function base64UrlToBuffer(value) {
+  const padded = String(value || '').replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((String(value || '').length + 3) % 4);
+  const text = atob(padded);
+  const bytes = new Uint8Array(text.length);
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+  return bytes.buffer;
+}
+
+// Face ID exige un nom de domaine, pas une adresse IP.
+function adminFaceRpId() {
+  const host = location.hostname;
+  if (!host || /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.indexOf(':') !== -1) return '';
+  return host;
+}
+
+// Lit l'identifiant Face ID enregistré sur cet appareil.
+function getAdminFaceCredential() {
+  try {
+    const raw = localStorage.getItem(ADMIN_FACE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (error) {
+    return null;
   }
+}
+
+// Indique si Face ID peut être utilisé dans ce navigateur.
+function canUseAdminFaceId() {
+  return !!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext && adminFaceRpId());
+}
+
+// Ouvre la session d'administration.
+function openAdminSession() {
+  sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+  location.href = 'admin.html';
+}
+
+// Affiche la fenêtre du mot de passe, avec Face ID s'il est déjà activé.
+function showAdminGatePopup() {
   const popup = document.getElementById('adminGate');
   const input = document.getElementById('adminPassword');
+  const faceBtn = document.getElementById('adminFaceBtn');
   if (!popup) return;
   popup.classList.remove('hidden');
+  if (faceBtn) faceBtn.classList.toggle('hidden', !(canUseAdminFaceId() && getAdminFaceCredential()));
   if (input) {
     input.value = '';
     input.focus();
   }
 }
 
+// Ouvre la demande de mot de passe depuis le menu Paramètres.
+function openAdminGate() {
+  if (isAdminOpen()) {
+    location.href = 'admin.html';
+    return;
+  }
+  if (canUseAdminFaceId() && getAdminFaceCredential()) {
+    unlockAdminWithFaceId();
+    return;
+  }
+  showAdminGatePopup();
+}
+
 // Ferme la demande de mot de passe.
 function closeAdminGate() {
   const popup = document.getElementById('adminGate');
   if (popup) popup.classList.add('hidden');
+}
+
+// Déverrouille l'administration avec Face ID.
+function unlockAdminWithFaceId() {
+  const stored = getAdminFaceCredential();
+  if (!canUseAdminFaceId() || !stored || !stored.id) {
+    showAdminGatePopup();
+    showAdminToast(t('adminFaceIdFail'));
+    return;
+  }
+  navigator.credentials.get({
+    publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rpId: adminFaceRpId(),
+      allowCredentials: [{ type: 'public-key', id: base64UrlToBuffer(stored.id), transports: ['internal'] }],
+      userVerification: 'required',
+      timeout: 60000
+    }
+  }).then(cred => {
+    if (!cred) throw new Error('face refuse');
+    closeAdminGate();
+    openAdminSession();
+  }).catch(error => {
+    showAdminGatePopup();
+    if (!error || error.name !== 'NotAllowedError') showAdminToast(t('adminFaceIdFail'));
+  });
+}
+
+// Propose d'activer Face ID après le mot de passe.
+function offerAdminFaceId() {
+  closeAdminGate();
+  const enable = document.getElementById('adminFaceEnable');
+  if (canUseAdminFaceId() && !getAdminFaceCredential() && enable) {
+    sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
+    enable.classList.remove('hidden');
+    return;
+  }
+  openAdminSession();
+}
+
+// Enregistre Face ID sur cet appareil, puis ouvre l'administration.
+function enableAdminFaceId() {
+  if (!canUseAdminFaceId()) {
+    openAdminSession();
+    return;
+  }
+  navigator.credentials.create({
+    publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rp: { name: 'Love Letter', id: adminFaceRpId() },
+      user: {
+        id: crypto.getRandomValues(new Uint8Array(16)),
+        name: 'admin',
+        displayName: 'Administration'
+      },
+      pubKeyCredParams: [
+        { type: 'public-key', alg: -7 },
+        { type: 'public-key', alg: -257 }
+      ],
+      authenticatorSelection: {
+        authenticatorAttachment: 'platform',
+        userVerification: 'required',
+        residentKey: 'preferred'
+      },
+      timeout: 60000,
+      attestation: 'none'
+    }
+  }).then(cred => {
+    if (cred && cred.rawId) {
+      localStorage.setItem(ADMIN_FACE_KEY, JSON.stringify({ id: bufferToBase64Url(cred.rawId) }));
+    }
+    openAdminSession();
+  }).catch(() => {
+    showAdminToast(t('adminFaceIdFail'));
+    openAdminSession();
+  });
+}
+
+// Ignore Face ID pour cette fois et ouvre l'administration.
+function skipAdminFaceId() {
+  openAdminSession();
 }
 
 // Envoie le mot de passe actuel uniquement à l'adresse Gmail de récupération.
@@ -67,8 +205,7 @@ function submitAdminPassword() {
     showAdminToast(t('adminWrongPassword'));
     return;
   }
-  sessionStorage.setItem(ADMIN_SESSION_KEY, '1');
-  location.href = 'admin.html';
+  offerAdminFaceId();
 }
 
 // Ferme la session d'administration.
@@ -337,6 +474,8 @@ function initAdminPage() {
       if (event.key === 'Enter') submitAdminPassword();
     });
   }
+  const faceBtn = document.getElementById('adminFaceBtn');
+  if (faceBtn) faceBtn.classList.toggle('hidden', !(canUseAdminFaceId() && getAdminFaceCredential()));
   if (gate) return;
   if (!document.body.classList.contains('admin-page')) return;
   if (!requireAdmin()) return;

@@ -13,8 +13,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=admin-mail">
-<script src="../js/i18n.js?v=admin-mail"></script>
+<link rel="stylesheet" href="../css/styles.css?v=admin-face">
+<script src="../js/i18n.js?v=patch-today"></script>
 </head>
 <body>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
@@ -22,10 +22,20 @@
   <div class="share-box">
     <p id="adminGateTitle" data-i18n="adminPassword">Mot de passe</p>
     <input id="adminPassword" type="password" autocomplete="current-password" data-i18n-placeholder="adminPassword" placeholder="Mot de passe">
+    <button id="adminFaceBtn" class="admin-face hidden" type="button" onclick="unlockAdminWithFaceId()" data-i18n="adminFaceId">Face ID</button>
     <button class="admin-forgot" type="button" onclick="forgotAdminPassword()" data-i18n="adminForgot">Mot de passe oublié</button>
     <div class="share-actions">
       <button class="primary" type="button" onclick="submitAdminPassword()" data-i18n="adminEnter">Entrer</button>
       <button type="button" onclick="closeAdminGate()" data-i18n="cancel">Annuler</button>
+    </div>
+  </div>
+</div>
+<div id="adminFaceEnable" class="share hidden" role="dialog" aria-modal="true" aria-labelledby="adminFaceEnableTitle">
+  <div class="share-box">
+    <p id="adminFaceEnableTitle" data-i18n="adminFaceIdEnable">Activer Face ID sur cet appareil ?</p>
+    <div class="share-actions">
+      <button class="primary" type="button" onclick="enableAdminFaceId()" data-i18n="adminFaceIdYes">Activer</button>
+      <button type="button" onclick="skipAdminFaceId()" data-i18n="adminFaceIdLater">Plus tard</button>
     </div>
   </div>
 </div>
@@ -53,6 +63,6 @@
     <button class="big admin-entry" type="button" onclick="openAdminGate()" data-i18n="admin">Administration</button>
   </div>
 </main>
-<script src="../js/admin.js?v=admin-mail"></script>
+<script src="../js/admin.js?v=admin-face"></script>
 </body>
 </html>

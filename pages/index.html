@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=mastermind">
+<link rel="stylesheet" href="../css/styles.css?v=tank">
 <script src="../js/i18n.js?v=mastermind"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -62,7 +62,7 @@
         <label class="trophy-row"><span>🤡 <span data-i18n="trophyClown">Clown</span></span><select id="trophyClown"></select></label>
         <label class="trophy-row"><span>🥈 <span data-i18n="trophySecond">Éternel second</span></span><select id="trophySecond"></select></label>
         <label class="trophy-row"><span>🗡️ <span data-i18n="trophyKiller">Killer</span></span><select id="trophyKiller"></select></label>
-        <label class="trophy-row"><span>🛡️ <span data-i18n="trophyTank">Tank</span></span><select id="trophyTank"></select></label>
+        <label class="trophy-row"><span><img class="trophy-tank" src="../assets/tank.png?v=1" alt=""> <span data-i18n="trophyTank">Tank</span></span><select id="trophyTank"></select></label>
         <label class="trophy-row"><span>🧠 <span data-i18n="trophyMastermind">Mastermind</span></span><select id="trophyMastermind"></select></label>
       </details>
     </div>
@@ -87,7 +87,7 @@
       <a class="big ghost" href="patch-menu.html" aria-label="Paramètres" data-i18n-aria="settings"><img class="btn-home-icon" src="../assets/Parameters.png" alt=""><span class="home-icon-label" data-i18n="settings">Paramètres</span></a>
     </div>
     <div class="home-footer">
-      <span>version 1.1</span>
+      <span>version 1.2</span>
       <span>RKO dev</span>
     </div>
   </section>
@@ -138,6 +138,6 @@
     <button class="big ghost" onclick="show(backTo)" data-i18n="back">Retour</button>
   </section>
 </main>
-<script src="../js/game.js?v=mastermind"></script>
+<script src="../js/game.js?v=tank"></script>
 </body>
 </html>

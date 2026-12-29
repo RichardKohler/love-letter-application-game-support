@@ -852,6 +852,11 @@ function rankingRows(players, trophees) {
   }).join('');
 }
 
+// Icône du trophée Tank, à la place de l'ancien emoji.
+function tankTrophyIcon() {
+  return '<img class="trophy-tank" src="../assets/tank.png?v=1" alt="">';
+}
+
 // Affiche les trophées d'un joueur, à côté de son nom.
 function trophyMarks(name, trophees) {
   const current = normalizeTrophees(trophees);
@@ -860,7 +865,7 @@ function trophyMarks(name, trophees) {
   if (current.clown && current.clown.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyClown') + '">🤡</span>';
   if (current.second && current.second.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophySecond') + '">🥈</span>';
   if (current.killer && current.killer.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyKiller') + '">🗡️</span>';
-  if (current.tank && current.tank.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyTank') + '">🛡️</span>';
+  if (current.tank && current.tank.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyTank') + '">' + tankTrophyIcon() + '</span>';
   if (current.mastermind && current.mastermind.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyMastermind') + '">🧠</span>';
   return html;
 }
@@ -869,13 +874,12 @@ function trophyMarks(name, trophees) {
 function historyTropheeHtml(trophees) {
   const current = normalizeTrophees(trophees);
   const lines = [];
-  if (current.clown) lines.push('🤡 ' + t('trophyClown') + ' : ' + current.clown);
-  if (current.second) lines.push('🥈 ' + t('trophySecond') + ' : ' + current.second);
-  if (current.killer) lines.push('🗡️ ' + t('trophyKiller') + ' : ' + current.killer);
-  if (current.tank) lines.push('🛡️ ' + t('trophyTank') + ' : ' + current.tank);
-  if (current.mastermind) lines.push('🧠 ' + t('trophyMastermind') + ' : ' + current.mastermind);
-  if (!lines.length) return '';
-  return lines.map(line => '<p>' + escapeHtml(line) + '</p>').join('');
+  if (current.clown) lines.push('<p>🤡 ' + escapeHtml(t('trophyClown') + ' : ' + current.clown) + '</p>');
+  if (current.second) lines.push('<p>🥈 ' + escapeHtml(t('trophySecond') + ' : ' + current.second) + '</p>');
+  if (current.killer) lines.push('<p>🗡️ ' + escapeHtml(t('trophyKiller') + ' : ' + current.killer) + '</p>');
+  if (current.tank) lines.push('<p>' + tankTrophyIcon() + ' ' + escapeHtml(t('trophyTank') + ' : ' + current.tank) + '</p>');
+  if (current.mastermind) lines.push('<p>🧠 ' + escapeHtml(t('trophyMastermind') + ' : ' + current.mastermind) + '</p>');
+  return lines.join('');
 }
 
 // Dessine le tableau du classement général.
