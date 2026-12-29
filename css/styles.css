@@ -79,7 +79,8 @@ html.font-grand { --font-scale: 1.2; }
   button { font: inherit; padding: 0; }
   a.big { font-size: 1.1rem; padding: 16px; line-height: normal; }
   .big { display: flex; width: 100%; padding: 16px; margin: 12px 0; background: #7a1f3d; color: #fff; font-size: 1.1rem; }
-  #setup .setup-preset { font-size: calc(1.4rem * var(--font-scale)); }
+  #setup .setup-preset { font-size: calc(1.4rem * var(--font-scale)); gap: 10px; }
+  #setup .setup-preset-icon { height: 1.35em; width: auto; display: block; }
   #home .big { margin: 8px 0; font-size: calc(19.6px * var(--font-scale)); }
   #home .big:not(.ghost) { font-weight: bold; }
   @media (max-width: 700px) {
