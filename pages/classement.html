@@ -13,9 +13,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=jetons">
+<link rel="stylesheet" href="../css/styles.css?v=princess">
 <script src="../js/cards.js?v=presets7"></script>
-<script src="../js/i18n.js?v=victoires"></script>
+<script src="../js/i18n.js?v=princess"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -46,8 +46,8 @@
       <tr>
         <th data-i18n="rank">Rang</th>
         <th data-i18n="player">Joueur</th>
-        <th data-i18n="score">Victoires</th>
-        <th data-i18n="tokens">Jetons</th>
+        <th aria-sort="descending"><button class="rank-sort" type="button" data-sort="score" onclick="setRankingSort('score')" aria-label="Trier par victoires" data-i18n-aria="sortWins"><span data-i18n="score">Victoires</span><span class="rank-sort-mark" aria-hidden="true">▼</span></button></th>
+        <th aria-sort="none"><button class="rank-sort" type="button" data-sort="tokens" onclick="setRankingSort('tokens')" aria-label="Trier par jetons" data-i18n-aria="sortTokens"><span data-i18n="tokens">Jetons</span><span class="rank-sort-mark" aria-hidden="true"></span></button></th>
       </tr>
     </thead>
     <tbody id="rankingBody">
@@ -59,6 +59,6 @@
   <div id="guildRankings"></div>
   <a class="big ghost" href="index.html" data-i18n="backHome">Retour à l'accueil</a>
 </main>
-<script src="../js/game.js?v=victoires"></script>
+<script src="../js/game.js?v=princess"></script>
 </body>
 </html>

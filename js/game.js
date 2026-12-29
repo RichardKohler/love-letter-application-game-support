@@ -559,7 +559,8 @@ function normalizeTrophees(value) {
     second: String(src.second || '').trim(),
     killer: String(src.killer || '').trim(),
     tank: String(src.tank || '').trim(),
-    mastermind: String(src.mastermind || '').trim()
+    mastermind: String(src.mastermind || '').trim(),
+    princess: String(src.princess || '').trim()
   };
 }
 
@@ -574,7 +575,7 @@ function ensureGuildMember(guild, name) {
 function setGuildTrophees(guild, trophees) {
   if (!guild) return;
   guild.trophees = normalizeTrophees(trophees);
-  ['clown', 'second', 'killer', 'tank', 'mastermind'].forEach(key => {
+  ['clown', 'second', 'killer', 'tank', 'mastermind', 'princess'].forEach(key => {
     if (guild.trophees[key]) ensureGuildMember(guild, guild.trophees[key]);
   });
 }
@@ -600,7 +601,7 @@ function fillTrophySelects(players, guilds) {
     seen[key] = true;
     names.push(String(nom).trim());
   });
-  ['trophyClown', 'trophySecond', 'trophyKiller', 'trophyTank', 'trophyMastermind'].forEach(id => {
+  ['trophyClown', 'trophySecond', 'trophyKiller', 'trophyTank', 'trophyMastermind', 'trophyPrincess'].forEach(id => {
     const select = document.getElementById(id);
     if (!select) return;
     const current = select.value;
@@ -924,11 +925,57 @@ function readWinnerTokens() {
   return tokens;
 }
 
+// Compare deux joueurs selon la colonne de tri active.
+function compareRankingPlayers(a, b) {
+  const dir = rankingSortDir === 'asc' ? 1 : -1;
+  const primary = rankingSortKey === 'tokens'
+    ? tokenCount(a) - tokenCount(b)
+    : a.score - b.score;
+  if (primary) return primary * dir;
+  const secondary = rankingSortKey === 'tokens'
+    ? a.score - b.score
+    : tokenCount(a) - tokenCount(b);
+  if (secondary) return secondary * dir;
+  return a.nom.localeCompare(b.nom, getLang());
+}
+
+// Construit l'en-tête triable d'une colonne de classement.
+function rankingSortHeader(key, labelKey, ariaKey) {
+  const active = rankingSortKey === key;
+  const mark = active ? (rankingSortDir === 'asc' ? '▲' : '▼') : '';
+  const ariaSort = active ? (rankingSortDir === 'asc' ? 'ascending' : 'descending') : 'none';
+  return '<th aria-sort="' + ariaSort + '"><button class="rank-sort" type="button" data-sort="' + key + '" onclick="setRankingSort(\'' + key + '\')" aria-label="' + escapeHtml(t(ariaKey)) + '"><span>' + escapeHtml(t(labelKey)) + '</span><span class="rank-sort-mark" aria-hidden="true">' + mark + '</span></button></th>';
+}
+
+// Met à jour les flèches de tri du classement général.
+function paintRankingSortHeaders() {
+  document.querySelectorAll('.ranking thead th[aria-sort]').forEach(th => {
+    const button = th.querySelector('.rank-sort');
+    if (!button) return;
+    const key = button.getAttribute('data-sort');
+    const active = rankingSortKey === key;
+    th.setAttribute('aria-sort', active ? (rankingSortDir === 'asc' ? 'ascending' : 'descending') : 'none');
+    const mark = button.querySelector('.rank-sort-mark');
+    if (mark) mark.textContent = active ? (rankingSortDir === 'asc' ? '▲' : '▼') : '';
+  });
+}
+
+// Change le tri des classements, ou inverse le sens si la colonne est déjà active.
+function setRankingSort(key) {
+  if (key !== 'score' && key !== 'tokens') return;
+  if (rankingSortKey === key) rankingSortDir = rankingSortDir === 'desc' ? 'asc' : 'desc';
+  else {
+    rankingSortKey = key;
+    rankingSortDir = 'desc';
+  }
+  paintRankingPage(rankingPlayers, rankingGuilds);
+}
+
 // Construit les lignes d'un tableau de classement.
 function rankingRows(players, trophees) {
-  const sorted = players.slice().sort((a, b) => b.score - a.score || a.nom.localeCompare(b.nom, getLang()));
-  const topScore = sorted.length ? sorted[0].score : null;
-  const allZero = sorted.length > 0 && sorted.every(p => p.score === 0);
+  const sorted = players.slice().sort(compareRankingPlayers);
+  const topScore = players.length ? Math.max.apply(null, players.map(p => p.score)) : null;
+  const allZero = players.length > 0 && players.every(p => p.score === 0);
   return sorted.map((p, i) => {
     const crown = !allZero && topScore !== null && p.score === topScore
       ? '<span class="rank-crown" aria-hidden="true">👑</span>'
@@ -952,6 +999,7 @@ function trophyMarks(name, trophees) {
   if (current.killer && current.killer.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyKiller') + '">🗡️</span>';
   if (current.tank && current.tank.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyTank') + '">' + tankTrophyIcon() + '</span>';
   if (current.mastermind && current.mastermind.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyMastermind') + '">🧠</span>';
+  if (current.princess && current.princess.toLowerCase() === key) html += '<span class="rank-crown" title="' + t('trophyPrincess') + '">💅</span>';
   return html;
 }
 
@@ -964,6 +1012,7 @@ function historyTropheeHtml(trophees) {
   if (current.killer) lines.push('<p>🗡️ ' + escapeHtml(t('trophyKiller') + ' : ' + current.killer) + '</p>');
   if (current.tank) lines.push('<p>' + tankTrophyIcon() + ' ' + escapeHtml(t('trophyTank') + ' : ' + current.tank) + '</p>');
   if (current.mastermind) lines.push('<p>🧠 ' + escapeHtml(t('trophyMastermind') + ' : ' + current.mastermind) + '</p>');
+  if (current.princess) lines.push('<p>💅 ' + escapeHtml(t('trophyPrincess') + ' : ' + current.princess) + '</p>');
   return lines.join('');
 }
 
@@ -972,9 +1021,13 @@ function paintRanking(players) {
   const body = document.getElementById('rankingBody');
   if (!body) return;
   body.innerHTML = rankingRows(players);
+  paintRankingSortHeaders();
 }
 
 let rankingGuilds = [];
+let rankingPlayers = [];
+let rankingSortKey = 'score';
+let rankingSortDir = 'desc';
 let guildMemberTarget = -1;
 
 // Dessine un classement pour chaque guilde, sous le classement général.
@@ -996,7 +1049,7 @@ function paintGuildRankings(guilds) {
       '<button class="guild-add" type="button" onclick="openGuildMemberPopup(' + index + ')" aria-label="' + t('guildAddMember') + '">+</button>' +
       '</div>' +
       '<table class="ranking"><thead><tr>' +
-      '<th>' + t('rank') + '</th><th>' + t('player') + '</th><th>' + t('score') + '</th><th>' + t('tokens') + '</th>' +
+      '<th>' + t('rank') + '</th><th>' + t('player') + '</th>' + rankingSortHeader('score', 'score', 'sortWins') + rankingSortHeader('tokens', 'tokens', 'sortTokens') +
       '</tr></thead><tbody>' + rows + '</tbody></table></section>';
   }).join('');
 }
@@ -1051,8 +1104,10 @@ function addGuildMember() {
 
 // Affiche le classement général et les classements de guildes.
 function paintRankingPage(players, guilds) {
-  paintRanking(players);
-  paintGuildRankings(guilds || []);
+  rankingPlayers = players || [];
+  rankingGuilds = guilds || [];
+  paintRanking(rankingPlayers);
+  paintGuildRankings(rankingGuilds);
 }
 
 // Charge puis affiche le classement.
@@ -1115,7 +1170,7 @@ function openWinner() {
   winnerTokenNames = [];
   winnerTokenCounts = {};
   fillWinnerTokens();
-  ['trophyClown', 'trophySecond', 'trophyKiller', 'trophyTank', 'trophyMastermind'].forEach(id => {
+  ['trophyClown', 'trophySecond', 'trophyKiller', 'trophyTank', 'trophyMastermind', 'trophyPrincess'].forEach(id => {
     const select = document.getElementById(id);
     if (select) select.value = '';
   });
@@ -1255,7 +1310,8 @@ function confirmWinner() {
       second: readTrophySelect('trophySecond'),
       killer: readTrophySelect('trophyKiller'),
       tank: readTrophySelect('trophyTank'),
-      mastermind: readTrophySelect('trophyMastermind')
+      mastermind: readTrophySelect('trophyMastermind'),
+      princess: readTrophySelect('trophyPrincess')
     });
     return savePlayers(players).then(() => saveGuilds(guilds));
   }).then(() => {

@@ -70,6 +70,28 @@ function showRoleTip(index, anchor) {
   placeEventTip(anchor);
 }
 
+// Descriptions des trophées spéciaux, affichées après un appui long.
+const TROPHY_TIPS = {
+  clown: { name: 'trophyClown', desc: 'trophyClownDesc' },
+  second: { name: 'trophySecond', desc: 'trophySecondDesc' },
+  killer: { name: 'trophyKiller', desc: 'trophyKillerDesc' },
+  tank: { name: 'trophyTank', desc: 'trophyTankDesc' },
+  mastermind: { name: 'trophyMastermind', desc: 'trophyMastermindDesc' },
+  princess: { name: 'trophyPrincess', desc: 'trophyPrincessDesc' }
+};
+
+// Affiche la description d'un trophée spécial.
+function showTrophyTip(key, anchor) {
+  const info = TROPHY_TIPS[key];
+  if (!info) return;
+  const tip = document.getElementById('eventTip');
+  if (!tip) return;
+  tip.classList.add('role-tip');
+  tip.innerHTML = '<b>' + t(info.name) + '</b><p class="event-tip-desc">' + t(info.desc) + '</p>';
+  eventTipShown = true;
+  placeEventTip(anchor);
+}
+
 // Retrouve la ligne d'événement sous le doigt.
 function eventHoldRow(target) {
   return target && target.closest ? target.closest('#eventsSetup .role, #configEventsSetup .role') : null;
@@ -84,9 +106,18 @@ function roleHoldRow(target) {
   return row;
 }
 
+// Retrouve le nom d'un trophée sous le doigt, hors liste de joueurs.
+function trophyHoldRow(target) {
+  if (!target || !target.closest) return null;
+  const popup = document.getElementById('winnerPopup');
+  if (!popup || popup.classList.contains('hidden')) return null;
+  if (target.closest('select')) return null;
+  return target.closest('#advancedResults .trophy-row');
+}
+
 // Choisit la ligne concernée par l'appui long.
 function tipHoldRow(target) {
-  return eventHoldRow(target) || roleHoldRow(target);
+  return trophyHoldRow(target) || eventHoldRow(target) || roleHoldRow(target);
 }
 
 // Lit l'index de la carte d'une ligne de personnage.
@@ -98,6 +129,17 @@ function roleHoldIndex(roleRow) {
 
 // Démarre le délai d'appui long.
 function beginEventHold(id, x, y, target) {
+  const trophyRow = trophyHoldRow(target);
+  if (trophyRow) {
+    cancelEventTipHold();
+    eventTipHold = { id, x, y, kind: 'trophy', key: trophyRow.dataset.trophy, row: trophyRow.querySelector('.trophy-name') || trophyRow };
+    eventTipTimer = setTimeout(() => {
+      if (!eventTipHold) return;
+      showTrophyTip(eventTipHold.key, eventTipHold.row);
+      eventTipTimer = null;
+    }, 250);
+    return;
+  }
   const eventRow = eventHoldRow(target);
   const eventsAllowed = !tipsOnGamePage() || current === 'setup';
   if (eventRow && eventsAllowed) {
