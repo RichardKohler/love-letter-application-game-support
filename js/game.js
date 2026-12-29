@@ -885,24 +885,79 @@ function paintRanking(players) {
   body.innerHTML = rankingRows(players);
 }
 
+let rankingGuilds = [];
+let guildMemberTarget = -1;
+
 // Dessine un classement pour chaque guilde, sous le classement général.
 function paintGuildRankings(guilds) {
   const box = document.getElementById('guildRankings');
   if (!box) return;
-  if (!guilds.length) {
+  rankingGuilds = guilds || [];
+  if (!rankingGuilds.length) {
     box.innerHTML = '<h2 class="page-heading">' + t('rankingGuilds') + '</h2><p class="guild-empty">' + t('guildEmpty') + '</p>';
     return;
   }
-  box.innerHTML = '<h2 class="page-heading">' + t('rankingGuilds') + '</h2>' + guilds.map(guild => {
+  box.innerHTML = '<h2 class="page-heading">' + t('rankingGuilds') + '</h2>' + rankingGuilds.map((guild, index) => {
     const rows = guild.membres.length
       ? rankingRows(guild.membres, guild.trophees)
       : '<tr><td class="ranking-empty" colspan="3">' + t('guildNoPlayers') + '</td></tr>';
     return '<section class="guild-ranking">' +
+      '<div class="guild-ranking-head">' +
       '<h3>' + escapeHtml(guild.emoji + ' ' + guild.nom + ' ' + guild.emoji) + '</h3>' +
+      '<button class="guild-add" type="button" onclick="openGuildMemberPopup(' + index + ')" aria-label="' + t('guildAddMember') + '">+</button>' +
+      '</div>' +
       '<table class="ranking"><thead><tr>' +
       '<th>' + t('rank') + '</th><th>' + t('player') + '</th><th>' + t('score') + '</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table></section>';
   }).join('');
+}
+
+// Ouvre la fenêtre pour ajouter un joueur dans une guilde.
+function openGuildMemberPopup(index) {
+  guildMemberTarget = index;
+  const popup = document.getElementById('guildMemberPopup');
+  const input = document.getElementById('guildMemberName');
+  if (!popup) return;
+  popup.classList.remove('hidden');
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+}
+
+// Ferme la fenêtre d'ajout d'un joueur dans une guilde.
+function closeGuildMemberPopup() {
+  const popup = document.getElementById('guildMemberPopup');
+  if (popup) popup.classList.add('hidden');
+  guildMemberTarget = -1;
+}
+
+// Ajoute un joueur dans la guilde choisie, avec un score de zéro.
+function addGuildMember() {
+  const input = document.getElementById('guildMemberName');
+  const nom = input ? input.value.trim() : '';
+  if (!nom) {
+    showToast(t('needName'));
+    return;
+  }
+  const target = rankingGuilds[guildMemberTarget];
+  if (!target) return;
+  Promise.all([loadPlayers(), loadGuilds()]).then(([players, guilds]) => {
+    const guild = guilds.find(item => item.id === target.id) || guilds.find(item => item.nom.toLowerCase() === target.nom.toLowerCase());
+    if (!guild) return Promise.reject(new Error('guilde manquante'));
+    if (guild.membres.some(member => member.nom.toLowerCase() === nom.toLowerCase())) {
+      showToast(t('guildMemberExists'));
+      return;
+    }
+    guild.membres.push({ nom, score: 0 });
+    if (!players.some(player => player.nom.toLowerCase() === nom.toLowerCase())) {
+      players.push({ nom, score: 0 });
+    }
+    return savePlayers(players).then(() => saveGuilds(guilds)).then(() => {
+      closeGuildMemberPopup();
+      showToast(t('guildMemberAdded'));
+    });
+  }).catch(() => showToast(t('guildMemberFail')));
 }
 
 // Affiche le classement général et les classements de guildes.
@@ -920,6 +975,12 @@ function renderRanking() {
 // Écoute le classement en direct.
 function listenRanking() {
   if (!document.getElementById('rankingBody')) return;
+  const memberName = document.getElementById('guildMemberName');
+  if (memberName) {
+    memberName.addEventListener('keydown', event => {
+      if (event.key === 'Enter') addGuildMember();
+    });
+  }
   if (!db) {
     paintRankingPage(DEFAULT_PLAYERS, []);
     return;

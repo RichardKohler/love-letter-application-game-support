@@ -13,13 +13,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=mastermind">
-<script src="../js/i18n.js?v=mastermind"></script>
+<link rel="stylesheet" href="../css/styles.css?v=guild-add">
+<script src="../js/i18n.js?v=guild-add"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 </head>
 <body>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<div id="guildMemberPopup" class="share hidden" role="dialog" aria-modal="true" aria-labelledby="guildMemberTitle">
+  <div class="share-box">
+    <p id="guildMemberTitle" data-i18n="guildAddMemberTitle">Ajouter un joueur à la guilde</p>
+    <input id="guildMemberName" type="text" inputmode="text" autocomplete="name" enterkeyhint="done" placeholder="Nouveau nom" data-i18n-placeholder="newName">
+    <div class="share-actions">
+      <button class="primary" type="button" onclick="addGuildMember()" data-i18n="add">Ajouter</button>
+      <button type="button" onclick="closeGuildMemberPopup()" data-i18n="cancel">Annuler</button>
+    </div>
+  </div>
+</div>
 <button class="back-arrow" onclick="location.href='index.html'" aria-label="Retour" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
   <h1>Love Letter</h1>
@@ -46,6 +57,6 @@
   <div id="guildRankings"></div>
   <a class="big ghost" href="index.html" data-i18n="backHome">Retour à l'accueil</a>
 </main>
-<script src="../js/game.js?v=mastermind"></script>
+<script src="../js/game.js?v=guild-add"></script>
 </body>
 </html>

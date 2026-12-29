@@ -269,6 +269,10 @@ html.font-grand { --font-scale: 1.2; }
   .emoji-pick button.selected { background: #7a1f3d; border-color: #7a1f3d; }
   .guild-ranking { margin: 20px 0 8px; }
   .guild-ranking h3 { margin: 0 0 8px; text-align: center; color: #7a1f3d; }
+  .guild-ranking-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+  .guild-ranking-head::before { content: ""; width: 32px; flex-shrink: 0; }
+  .guild-ranking-head h3 { flex: 1; margin: 0; }
+  .guild-add { width: 32px; height: 32px; padding: 0; background: #7a1f3d; color: #fff; font-size: 1.35rem; line-height: 1; flex-shrink: 0; }
   .guild-empty { text-align: center; color: #7a5a4a; }
   .pull-hint { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 25; background: #7a1f3d; color: #fff; padding: 8px 14px; border-radius: 10px; }
   .rank-refresh { display: none; align-items: center; justify-content: center; gap: 8px; margin: 0 0 10px; color: #7a1f3d; }
