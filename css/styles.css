@@ -149,6 +149,7 @@ html.font-grand { --font-scale: 1.2; }
   .preset-symbol { font-size: 1.4rem; line-height: 1; }
   .config-label { margin: 12px 0 6px; color: #7a1f3d; }
   .config-range { display: flex; flex-direction: column; gap: 0; }
+  .saved-config-filters { margin: 8px 0 4px; }
   .config-list { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 16px; }
   .config-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; background: #fff8e6; border-radius: 12px; padding: 12px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
   .config-card b { color: #7a1f3d; }

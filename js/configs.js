@@ -16,6 +16,10 @@ let presetPlayers = 4;
 let presetBase = true;
 let presetExtension = false;
 let presetEvents = false;
+let savedConfigPlayers = 0;
+let savedConfigBase = false;
+let savedConfigExtension = false;
+let savedConfigEvents = false;
 let gameConfigSymbol = CONFIG_SYMBOLS[0];
 let gameConfigPlayersMin = 2;
 let gameConfigPlayersMax = 4;
@@ -346,9 +350,30 @@ function renderConfigEditor() {
   }
   syncConfigEventsPanel();
   paintConfigSectionHeads();
+  paintConfigDeckGraph();
   const total = configCounts.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
   const totalEl = document.getElementById('configSetupTotal');
   if (totalEl) totalEl.textContent = total + ' ' + t('cardsInDeck');
+}
+
+// Dessine le graphe de répartition par numéro pour l'éditeur de préconfiguration.
+function paintConfigDeckGraph() {
+  const box = document.getElementById('configSetupGraph');
+  if (!box) return;
+  const totals = [];
+  for (let v = 0; v <= 9; v++) totals[v] = 0;
+  ALL.forEach((card, i) => {
+    if (i >= EVENT_START) return;
+    totals[card.v] += configCounts[i] || 0;
+  });
+  const max = Math.max(1, ...totals);
+  box.innerHTML = '<h3>' + t('deckGraph') + '</h3><div class="deck-graph-bars">' +
+    totals.map((count, value) => {
+      const height = Math.round((count / max) * 100);
+      return '<div class="deck-graph-col"><span class="deck-graph-count">' + count + '</span>' +
+        '<div class="deck-graph-bar' + (count ? '' : ' empty') + '" style="height:' + height + '%"></div>' +
+        '<span class="deck-graph-num">' + value + '</span></div>';
+    }).join('') + '</div>';
 }
 
 // Compte les cartes du paquet, sans les événements.
@@ -398,15 +423,62 @@ function configSummaryLine(cfg) {
     ' · ' + configRatingLabel(cfg);
 }
 
+// Indique si une préconfiguration correspond aux filtres de la liste enregistrée.
+function savedConfigMatches(cfg) {
+  if (savedConfigPlayers && (savedConfigPlayers < cfg.joueursMin || savedConfigPlayers > cfg.joueursMax)) return false;
+  if (savedConfigBase && !cfg.base) return false;
+  if (savedConfigExtension && !cfg.extension) return false;
+  if (savedConfigEvents && !cfg.events) return false;
+  return true;
+}
+
+// Met à jour l'affichage des filtres de la liste enregistrée.
+function syncSavedConfigFilters() {
+  const playersEl = document.getElementById('savedConfigPlayers');
+  const baseEl = document.getElementById('savedConfigBase');
+  const extEl = document.getElementById('savedConfigExtension');
+  const eventsEl = document.getElementById('savedConfigEvents');
+  if (playersEl) playersEl.textContent = savedConfigPlayers ? String(savedConfigPlayers) : t('presetFilterAll');
+  if (baseEl) baseEl.checked = savedConfigBase;
+  if (extEl) extEl.checked = savedConfigExtension;
+  if (eventsEl) eventsEl.checked = savedConfigEvents;
+}
+
+// Change le nombre de joueurs du filtre de la liste enregistrée.
+function changeSavedConfigPlayers(delta) {
+  if (!savedConfigPlayers) savedConfigPlayers = delta > 0 ? CONFIG_MIN_PLAYERS : 0;
+  else {
+    savedConfigPlayers += delta;
+    if (savedConfigPlayers < CONFIG_MIN_PLAYERS) savedConfigPlayers = 0;
+    if (savedConfigPlayers > CONFIG_MAX_PLAYERS) savedConfigPlayers = CONFIG_MAX_PLAYERS;
+  }
+  syncSavedConfigFilters();
+  renderSavedConfigs();
+}
+
+// Active ou désactive un filtre de la liste enregistrée.
+function toggleSavedConfigFilter(which, on) {
+  if (which === 'base') savedConfigBase = on;
+  if (which === 'extension') savedConfigExtension = on;
+  if (which === 'events') savedConfigEvents = on;
+  renderSavedConfigs();
+}
+
 // Affiche les préconfigurations déjà enregistrées.
 function renderSavedConfigs() {
   const box = document.getElementById('savedConfigList');
   if (!box) return;
+  syncSavedConfigFilters();
   if (!deckConfigs.length) {
     box.innerHTML = '<p class="history-empty">' + t('presetEmpty') + '</p>';
     return;
   }
-  box.innerHTML = deckConfigs.map(cfg =>
+  const matches = deckConfigs.filter(savedConfigMatches);
+  if (!matches.length) {
+    box.innerHTML = '<p class="history-empty">' + t('presetNoMatch') + '</p>';
+    return;
+  }
+  box.innerHTML = matches.map(cfg =>
     '<article class="config-card">' +
       '<div><b>' + configEscape(cfg.symbole + ' ' + cfg.nom) + '</b>' +
       '<p>' + configSummaryLine(cfg) + '</p></div>' +
@@ -581,6 +653,7 @@ function initConfigPage() {
   syncConfigPlayerRange();
   renderConfigEditor();
   syncConfigEditUi();
+  syncSavedConfigFilters();
   loadDeckConfigs().then(() => renderSavedConfigs());
 }
 
@@ -838,6 +911,7 @@ window.addEventListener('loveletter-lang', () => {
     renderConfigEditor();
   }
   if (document.getElementById('savedConfigList')) renderSavedConfigs();
+  if (document.getElementById('configSetupGraph')) paintConfigDeckGraph();
   if (document.getElementById('configSaveBtn')) syncConfigEditUi();
   if (document.getElementById('presetPopup') && !document.getElementById('presetPopup').classList.contains('hidden')) renderPresetPopup();
   if (document.getElementById('winnerPopup') && !document.getElementById('winnerPopup').classList.contains('hidden')) fillConfigRating();

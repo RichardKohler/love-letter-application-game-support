@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=config-section">
+<link rel="stylesheet" href="../css/styles.css?v=config-graph">
 <script src="../js/cards.js?v=grand-tournoi"></script>
-<script src="../js/i18n.js?v=grand-tournoi"></script>
+<script src="../js/i18n.js?v=config-graph"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -54,14 +54,26 @@
     </div>
   </div>
   <div id="configSetupList"></div>
+  <div id="configSetupGraph" class="deck-graph"></div>
   <div class="total" id="configSetupTotal"></div>
   <button class="big" id="configSaveBtn" type="button" onclick="saveNewDeckConfig()" data-i18n="presetSave">Enregistrer la préconfiguration</button>
   <button class="big ghost hidden" id="configCancelEdit" type="button" onclick="cancelEditDeckConfig()" data-i18n="presetCancelEdit">Annuler la modification</button>
   <h3 class="rules-section" data-i18n="presetSavedList">Préconfigurations enregistrées</h3>
+  <div class="saved-config-filters">
+    <div class="settings-row">
+      <span data-i18n="presetPlayers">Nombre de joueurs</span>
+      <div class="ctrl"><button type="button" onclick="changeSavedConfigPlayers(-1)">−</button><span id="savedConfigPlayers">Tous</span><button type="button" onclick="changeSavedConfigPlayers(1)">+</button></div>
+    </div>
+    <div class="preset-filters">
+      <label class="preset-filter"><input type="checkbox" id="savedConfigBase" onchange="toggleSavedConfigFilter('base', this.checked)"> <span data-i18n="baseGame">Jeu de base</span></label>
+      <label class="preset-filter"><input type="checkbox" id="savedConfigExtension" onchange="toggleSavedConfigFilter('extension', this.checked)"> <span data-i18n="setupExpansion">Extension Faveurs &amp; Trahisons</span></label>
+      <label class="preset-filter"><input type="checkbox" id="savedConfigEvents" onchange="toggleSavedConfigFilter('events', this.checked)"> <span data-i18n="events">Événements</span></label>
+    </div>
+  </div>
   <div id="savedConfigList" class="config-list"></div>
   <a class="big ghost" href="patch-menu.html" data-i18n="back">Retour</a>
 </main>
 <script src="../js/tips.js?v=presets7"></script>
-<script src="../js/configs.js?v=config-section"></script>
+<script src="../js/configs.js?v=config-graph"></script>
 </body>
 </html>
