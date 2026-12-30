@@ -243,10 +243,75 @@ function changeConfigCount(i, delta) {
   renderConfigEditor();
 }
 
+// Donne le nombre de cartes choisies et le maximum d'une section de l'éditeur.
+function configSectionCounts(section) {
+  if (section === 'base') {
+    return {
+      count: configCounts.slice(0, ROLES.length).reduce((sum, n) => sum + n, 0),
+      max: ROLES.reduce((sum, role) => sum + (role.qty || 0), 0)
+    };
+  }
+  if (section === 'ext') {
+    return {
+      count: configCounts.slice(ROLES.length, EVENT_START).reduce((sum, n) => sum + n, 0),
+      max: EXT_V2.reduce((sum, role) => sum + (role.qty || 1), 0)
+    };
+  }
+  return {
+    count: configCounts.slice(EVENT_START).reduce((sum, n) => sum + n, 0),
+    max: EVENTS.length
+  };
+}
+
+// Formate le titre d'une section avec le nombre de cartes choisies.
+function configSectionTitle(section) {
+  const label = section === 'base' ? t('baseGame') : (section === 'ext' ? t('setupExpansion') : t('events'));
+  const counts = configSectionCounts(section);
+  return label + ' (' + counts.count + '/' + counts.max + ')';
+}
+
+// Indique si toutes les cartes d'une section sont déjà au maximum.
+function configSectionIsFullySelected(section) {
+  if (section === 'base') return ROLES.every((role, i) => configCounts[i] >= (role.qty || 0));
+  if (section === 'ext') return EXT_V2.every((role, i) => configCounts[ROLES.length + i] >= (role.qty || 1));
+  return EVENTS.every((_, i) => configCounts[EVENT_START + i] >= 1);
+}
+
+// Met à jour les titres et les boutons de sélection des sections.
+function paintConfigSectionHeads() {
+  [['configSetupBase', 'base'], ['configSetupExt', 'ext'], ['configEventsHead', 'events']].forEach(([id, section]) => {
+    const head = document.getElementById(id);
+    if (!head) return;
+    const title = head.querySelector('[data-section-title]');
+    const btn = head.querySelector('.setup-select-all');
+    if (title) title.textContent = configSectionTitle(section);
+    if (btn) btn.textContent = t(configSectionIsFullySelected(section) ? 'deselectAll' : 'selectAllMax');
+  });
+}
+
+// Sélectionne au maximum, ou désélectionne, toutes les cartes d'une section.
+function toggleConfigSectionMax(section, event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  const fill = !configSectionIsFullySelected(section);
+  if (section === 'base') {
+    ROLES.forEach((role, i) => { configCounts[i] = fill ? (role.qty || 0) : 0; });
+  } else if (section === 'ext') {
+    EXT_V2.forEach((role, i) => { configCounts[ROLES.length + i] = fill ? (role.qty || 1) : 0; });
+  } else {
+    if (fill) configEventsOpen = true;
+    EVENTS.forEach((_, i) => { configCounts[EVENT_START + i] = fill ? 1 : 0; });
+  }
+  renderConfigEditor();
+}
+
 // Construit un bloc pliable de l'éditeur de préconfiguration.
-function configSetupSection(id, title, body, open) {
+function configSetupSection(id, title, body, open, section) {
   return '<details class="setup-section" id="' + id + '"' + (open ? ' open' : '') + ' ontoggle="onConfigSetupSectionToggle(this)">' +
-    '<summary class="rules-section">' + title + '</summary>' +
+    '<summary class="rules-section"><span data-section-title>' + title + '</span>' +
+    '<button class="setup-select-all" type="button" onclick="toggleConfigSectionMax(\'' + section + '\', event)">' + t('selectAllMax') + '</button></summary>' +
     '<div class="setup-section-body">' + body + '</div></details>';
 }
 
@@ -263,9 +328,10 @@ function renderConfigEditor() {
   if (!list.dataset.ready) {
     const v2 = EXT_V2.map((r, i) => ({ r, i })).sort((a, b) => a.r.v - b.r.v || locCard(a.r).name.localeCompare(locCard(b.r).name, getLang()));
     list.innerHTML =
-      configSetupSection('configSetupBase', t('baseGame'), ROLES.map((r, i) => configSetupRow(r, i)).join(''), configBaseSetupOpen) +
-      configSetupSection('configSetupExt', t('setupExpansion'), v2.map(({ r, i }) => configSetupRow(r, ROLES.length + i)).join(''), configExtSetupOpen) +
-      '<div class="events-head"><input type="checkbox" id="configEventsEnabled" onchange="toggleConfigEventsEnabled(this.checked)"><h3>' + t('events') + '</h3></div>' +
+      configSetupSection('configSetupBase', configSectionTitle('base'), ROLES.map((r, i) => configSetupRow(r, i)).join(''), configBaseSetupOpen, 'base') +
+      configSetupSection('configSetupExt', configSectionTitle('ext'), v2.map(({ r, i }) => configSetupRow(r, ROLES.length + i)).join(''), configExtSetupOpen, 'ext') +
+      '<div class="events-head" id="configEventsHead"><input type="checkbox" id="configEventsEnabled" onchange="toggleConfigEventsEnabled(this.checked)"><h3 data-section-title>' + configSectionTitle('events') + '</h3>' +
+      '<button class="setup-select-all" type="button" onclick="toggleConfigSectionMax(\'events\', event)">' + t('selectAllMax') + '</button></div>' +
       '<div id="configEventsSetup" class="hidden">' +
       EVENTS.map((r, i) => configEventRow(r, EVENT_START + i)).join('') +
       '</div>';
@@ -279,6 +345,7 @@ function renderConfigEditor() {
     });
   }
   syncConfigEventsPanel();
+  paintConfigSectionHeads();
   const total = configCounts.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
   const totalEl = document.getElementById('configSetupTotal');
   if (totalEl) totalEl.textContent = total + ' ' + t('cardsInDeck');
