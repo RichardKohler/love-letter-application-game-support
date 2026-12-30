@@ -20,6 +20,7 @@ let savedConfigPlayers = 0;
 let savedConfigBase = false;
 let savedConfigExtension = false;
 let savedConfigEvents = false;
+let savedConfigSort = 'saved';
 let gameConfigSymbol = CONFIG_SYMBOLS[0];
 let gameConfigPlayersMin = 2;
 let gameConfigPlayersMax = 4;
@@ -410,7 +411,8 @@ function configRatingLabel(cfg) {
   const avg = configRatingAverage(cfg);
   if (avg == null) return configStarsHtml(0);
   const rounded = Math.round(avg * 10) / 10;
-  return configStarsHtml(rounded) + ' ' + rounded.toFixed(1);
+  const notes = Array.isArray(cfg.notes) ? cfg.notes : [];
+  return configStarsHtml(rounded) + ' ' + rounded.toFixed(1) + ' (' + notes.length + ')';
 }
 
 // Construit la ligne compacte des filtres, suivie du nombre de cartes et de la note.
@@ -464,16 +466,38 @@ function toggleSavedConfigFilter(which, on) {
   renderSavedConfigs();
 }
 
+// Trie les préconfigurations selon le choix de la liste enregistrée.
+function sortedSavedConfigs(list) {
+  if (savedConfigSort !== 'rating') return list;
+  return list.slice().sort((a, b) => {
+    const avgA = configRatingAverage(a);
+    const avgB = configRatingAverage(b);
+    if (avgA == null && avgB == null) return 0;
+    if (avgA == null) return 1;
+    if (avgB == null) return -1;
+    return avgB - avgA;
+  });
+}
+
+// Applique le tri choisi pour la liste enregistrée.
+function onSavedConfigSort() {
+  const select = document.getElementById('savedConfigSort');
+  savedConfigSort = select && select.value === 'rating' ? 'rating' : 'saved';
+  renderSavedConfigs();
+}
+
 // Affiche les préconfigurations déjà enregistrées.
 function renderSavedConfigs() {
   const box = document.getElementById('savedConfigList');
   if (!box) return;
   syncSavedConfigFilters();
+  const sortEl = document.getElementById('savedConfigSort');
+  if (sortEl) sortEl.value = savedConfigSort;
   if (!deckConfigs.length) {
     box.innerHTML = '<p class="history-empty">' + t('presetEmpty') + '</p>';
     return;
   }
-  const matches = deckConfigs.filter(savedConfigMatches);
+  const matches = sortedSavedConfigs(deckConfigs.filter(savedConfigMatches));
   if (!matches.length) {
     box.innerHTML = '<p class="history-empty">' + t('presetNoMatch') + '</p>';
     return;

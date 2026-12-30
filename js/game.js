@@ -168,20 +168,53 @@ function selectAllEvents() {
   for (let i = EVENT_START; i < ALL.length; i++) counts[i] = 1;
 }
 
+// Donne le nombre de cartes choisies et le maximum d'une section de composition.
+function setupSectionCounts(section) {
+  if (section === 'base') {
+    return {
+      count: counts.slice(0, ROLES.length).reduce((sum, n) => sum + n, 0),
+      max: ROLES.reduce((sum, role) => sum + (role.qty || 0), 0)
+    };
+  }
+  if (section === 'ext') {
+    return {
+      count: counts.slice(ROLES.length, EVENT_START).reduce((sum, n) => sum + n, 0),
+      max: EXT_V2.reduce((sum, role) => sum + (role.qty || 1), 0)
+    };
+  }
+  return {
+    count: counts.slice(EVENT_START).reduce((sum, n) => sum + n, 0),
+    max: EVENTS.length
+  };
+}
+
+// Formate le titre d'une section avec le nombre de cartes choisies.
+function setupSectionTitle(section) {
+  const label = section === 'base' ? t('baseGame') : (section === 'ext' ? t('setupExpansion') : t('events'));
+  const sectionCounts = setupSectionCounts(section);
+  return label + ' (' + sectionCounts.count + '/' + sectionCounts.max + ')';
+}
+
 // Indique si toutes les cartes d'une section sont déjà au maximum.
 function sectionIsFullySelected(section) {
   if (section === 'base') {
     return ROLES.every((role, i) => counts[i] >= (role.qty || 0));
   }
-  return EXT_V2.every((role, i) => counts[ROLES.length + i] >= (role.qty || 1));
+  if (section === 'ext') {
+    return EXT_V2.every((role, i) => counts[ROLES.length + i] >= (role.qty || 1));
+  }
+  return EVENTS.every((_, i) => counts[EVENT_START + i] >= 1);
 }
 
-// Met à jour le libellé des boutons de sélection par section.
+// Met à jour les titres et les boutons de sélection par section.
 function paintSectionSelectButtons() {
-  [['setupBase', 'base'], ['setupExt', 'ext']].forEach(([id, section]) => {
-    const btn = document.querySelector('#' + id + ' .setup-select-all');
-    if (!btn) return;
-    btn.textContent = t(sectionIsFullySelected(section) ? 'deselectAll' : 'selectAllMax');
+  [['setupBase', 'base'], ['setupExt', 'ext'], ['setupEventsHead', 'events']].forEach(([id, section]) => {
+    const head = document.getElementById(id);
+    if (!head) return;
+    const title = head.querySelector('[data-section-title]');
+    const btn = head.querySelector('.setup-select-all');
+    if (title) title.textContent = setupSectionTitle(section);
+    if (btn) btn.textContent = t(sectionIsFullySelected(section) ? 'deselectAll' : 'selectAllMax');
   });
 }
 
@@ -196,6 +229,9 @@ function toggleSectionMax(section, event) {
     ROLES.forEach((role, i) => { counts[i] = fill ? (role.qty || 0) : 0; });
   } else if (section === 'ext') {
     EXT_V2.forEach((role, i) => { counts[ROLES.length + i] = fill ? (role.qty || 1) : 0; });
+  } else {
+    if (fill) eventsOpen = true;
+    EVENTS.forEach((_, i) => { counts[EVENT_START + i] = fill ? 1 : 0; });
   }
   renderSetup();
 }
@@ -238,7 +274,7 @@ function v2SetupOrder() {
 // Construit un bloc pliable de la composition du paquet.
 function setupSection(id, title, body, open, section) {
   return '<details class="setup-section" id="' + id + '"' + (open ? ' open' : '') + ' ontoggle="onSetupSectionToggle(this)">' +
-    '<summary class="rules-section"><span>' + title + '</span>' +
+    '<summary class="rules-section"><span data-section-title>' + title + '</span>' +
     '<button class="setup-select-all" type="button" onclick="toggleSectionMax(\'' + section + '\', event)">' + t('selectAllMax') + '</button></summary>' +
     '<div class="setup-section-body">' + body + '</div></details>';
 }
@@ -284,9 +320,10 @@ function renderSetup(preserve) {
   const list = document.getElementById('setupList');
   if (!list.dataset.ready) {
     list.innerHTML =
-      setupSection('setupBase', t('baseGame'), ROLES.map((r, i) => setupRow(r, i)).join(''), baseSetupOpen, 'base') +
-      setupSection('setupExt', t('setupExpansion'), v2SetupOrder().map(({ r, i }) => setupRow(r, ROLES.length + i)).join(''), extSetupOpen, 'ext') +
-      '<div class="events-head"><input type="checkbox" id="eventsEnabled" onchange="toggleEventsEnabled(this.checked)"><h3>' + t('events') + '</h3></div>' +
+      setupSection('setupBase', setupSectionTitle('base'), ROLES.map((r, i) => setupRow(r, i)).join(''), baseSetupOpen, 'base') +
+      setupSection('setupExt', setupSectionTitle('ext'), v2SetupOrder().map(({ r, i }) => setupRow(r, ROLES.length + i)).join(''), extSetupOpen, 'ext') +
+      '<div class="events-head" id="setupEventsHead"><input type="checkbox" id="eventsEnabled" onchange="toggleEventsEnabled(this.checked)"><h3 data-section-title>' + setupSectionTitle('events') + '</h3>' +
+      '<button class="setup-select-all" type="button" onclick="toggleSectionMax(\'events\', event)">' + t('selectAllMax') + '</button></div>' +
       '<div id="eventsSetup" class="hidden">' +
       EVENTS.map((r, i) => eventSetupRow(r, EVENT_START + i)).join('') +
       '</div>';
@@ -764,6 +801,25 @@ function historyRef() {
   return db.collection('historique');
 }
 
+// Retrouve la préconfiguration utilisée pendant la partie, si elle existe encore.
+function activeHistoryConfig() {
+  const id = typeof activeConfigId !== 'undefined' ? String(activeConfigId || '') : '';
+  if (!id) return Promise.resolve(null);
+  const find = () => (typeof deckConfigs !== 'undefined' ? deckConfigs.find(item => item.id === id) : null) || null;
+  const found = find();
+  if (found) return Promise.resolve(found);
+  if (typeof loadDeckConfigs !== 'function') return Promise.resolve(null);
+  return loadDeckConfigs().then(find).catch(() => null);
+}
+
+// Construit la ligne de préconfiguration d'une partie enregistrée.
+function historyConfigHtml(entry) {
+  const nom = String(entry && entry.configNom || '').trim();
+  if (!nom) return '';
+  const symbole = String(entry && entry.configSymbole || '').trim();
+  return '<p><b>' + t('historyConfig') + '</b> ' + escapeHtml((symbole ? symbole + ' ' : '') + nom) + '</p>';
+}
+
 // Enregistre une partie terminée avec le gagnant et la date.
 function saveHistoryEntry(winnerName, guild) {
   if (!db) return Promise.reject(new Error('Firestore indisponible'));
@@ -776,7 +832,14 @@ function saveHistoryEntry(winnerName, guild) {
     entry.emoji = guild.emoji;
     entry.trophees = normalizeTrophees(guild.trophees);
   }
-  return authReady.then(() => historyRef().add(entry));
+  return activeHistoryConfig().then(cfg => {
+    if (cfg) {
+      entry.configId = cfg.id;
+      entry.configNom = cfg.nom;
+      entry.configSymbole = cfg.symbole;
+    }
+    return authReady.then(() => historyRef().add(entry));
+  });
 }
 
 // Lit la date d'une partie, qu'elle vienne de Firestore ou d'un ancien enregistrement.
@@ -909,6 +972,7 @@ function paintHistory(entries) {
       '<p><b>' + t('historyDate') + '</b> ' + escapeHtml(formatHistoryDate(entry.date)) + '</p>' +
       '<p><b>' + t('historyWinner') + '</b> ' + escapeHtml(entry.gagnant || '') + '</p>' +
       (entry.guilde ? '<p><b>' + t('guild') + '</b> ' + escapeHtml((entry.emoji ? entry.emoji + ' ' : '') + entry.guilde) + '</p>' : '') +
+      historyConfigHtml(entry) +
       historyTropheeHtml(entry.trophees) +
       '</article>';
   }).join('');
@@ -1916,6 +1980,7 @@ function paintPlayerSheet() {
         '<p><b>' + t('historyDate') + '</b> ' + escapeHtml(formatHistoryDate(entry.date)) + '</p>' +
         '<p><b>' + t('historyWinner') + '</b> ' + escapeHtml(entry.gagnant || '') + '</p>' +
         (entry.guilde ? '<p><b>' + t('guild') + '</b> ' + escapeHtml((entry.emoji ? entry.emoji + ' ' : '') + entry.guilde) + '</p>' : '') +
+        historyConfigHtml(entry) +
         historyTropheeHtml(entry.trophees) +
       '</article>'
     ).join('') + '</div>' +
