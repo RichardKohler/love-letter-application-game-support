@@ -240,15 +240,15 @@ function setupSection(id, title, body, open, section) {
     '<div class="setup-section-body">' + body + '</div></details>';
 }
 
-// Dessine le graphe du nombre de cartes par numéro.
-function paintSetupGraph() {
-  const box = document.getElementById('setupGraph');
+// Dessine un graphe du nombre de cartes par numéro.
+function paintDeckGraph(boxId, values) {
+  const box = document.getElementById(boxId);
   if (!box) return;
   const totals = [];
   for (let v = 0; v <= 9; v++) totals[v] = 0;
   ALL.forEach((card, i) => {
     if (i >= EVENT_START) return;
-    totals[card.v] += counts[i];
+    totals[card.v] += values[i] || 0;
   });
   const max = Math.max(1, ...totals);
   box.innerHTML = '<h3>' + t('deckGraph') + '</h3><div class="deck-graph-bars">' +
@@ -258,6 +258,16 @@ function paintSetupGraph() {
         '<div class="deck-graph-bar' + (count ? '' : ' empty') + '" style="height:' + height + '%"></div>' +
         '<span class="deck-graph-num">' + value + '</span></div>';
     }).join('') + '</div>';
+}
+
+// Dessine le graphe de la composition du paquet.
+function paintSetupGraph() {
+  paintDeckGraph('setupGraph', counts);
+}
+
+// Dessine le graphe des cartes encore en jeu.
+function paintGameGraph() {
+  paintDeckGraph('gameGraph', left);
 }
 
 // Mémorise si le jeu de base ou l'extension est plié.
@@ -377,6 +387,11 @@ function onPlayedCardsToggle(el) {
   playedCardsOpen = el.open;
 }
 
+// Compte les cartes dont plus aucun exemplaire n'est encore en jeu.
+function playedCardsCount() {
+  return gameCardOrder().reduce((sum, { i }) => left[i] === 0 ? sum + counts[i] : sum, 0);
+}
+
 // Dessine les cartes encore en jeu.
 function renderGame() {
   renderDrawnEvent();
@@ -387,9 +402,10 @@ function renderGame() {
     const active = order.filter(({ i }) => left[i] > 0);
     const played = order.filter(({ i }) => left[i] === 0);
     let html = active.map(({ r, i }) => gameCardRow(r, i)).join('');
+    html += '<div id="gameGraph" class="deck-graph"></div>';
     if (played.length) {
       html += '<details class="setup-section played-cards" id="playedCards"' + (playedCardsOpen ? ' open' : '') + ' ontoggle="onPlayedCardsToggle(this)">' +
-        '<summary class="rules-section"><span>' + t('playedCards') + '</span></summary>' +
+        '<summary class="rules-section"><span>' + t('playedCards') + '(' + playedCardsCount() + ')</span></summary>' +
         '<div class="setup-section-body">' + played.map(({ r, i }) => gameCardRow(r, i)).join('') + '</div></details>';
     }
     list.innerHTML = html;
@@ -407,6 +423,7 @@ function renderGame() {
   }
   const total = left.slice(0, EVENT_START).reduce((a, b) => a + b, 0);
   document.getElementById('gameTotal').textContent = total + ' ' + t('cardsStill');
+  paintGameGraph();
 }
 
 // Met à jour le nombre restant d'une carte pendant la partie.
