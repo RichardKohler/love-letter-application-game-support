@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=player-sheet">
+<link rel="stylesheet" href="../css/styles.css?v=config-edit">
 <script src="../js/cards.js?v=presets7"></script>
-<script src="../js/i18n.js?v=config-cards"></script>
+<script src="../js/i18n.js?v=config-edit"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -55,12 +55,13 @@
   </div>
   <div id="configSetupList"></div>
   <div class="total" id="configSetupTotal"></div>
-  <button class="big" type="button" onclick="saveNewDeckConfig()" data-i18n="presetSave">Enregistrer la préconfiguration</button>
+  <button class="big" id="configSaveBtn" type="button" onclick="saveNewDeckConfig()" data-i18n="presetSave">Enregistrer la préconfiguration</button>
+  <button class="big ghost hidden" id="configCancelEdit" type="button" onclick="cancelEditDeckConfig()" data-i18n="presetCancelEdit">Annuler la modification</button>
   <h3 class="rules-section" data-i18n="presetSavedList">Préconfigurations enregistrées</h3>
   <div id="savedConfigList" class="config-list"></div>
   <a class="big ghost" href="patch-menu.html" data-i18n="back">Retour</a>
 </main>
 <script src="../js/tips.js?v=presets7"></script>
-<script src="../js/configs.js?v=config-cards"></script>
+<script src="../js/configs.js?v=config-edit"></script>
 </body>
 </html>

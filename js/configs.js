@@ -20,6 +20,7 @@ let gameConfigSymbol = CONFIG_SYMBOLS[0];
 let gameConfigPlayersMin = 2;
 let gameConfigPlayersMax = 4;
 let pendingDeleteConfigId = '';
+let editingConfigId = '';
 
 const configFirebase = {
   apiKey: "AIzaSyDew2krjYRsr4ka9OCTls-fjQPW1d5N0Kc",
@@ -307,6 +308,7 @@ function renderSavedConfigs() {
       '<div><b>' + configEscape(cfg.symbole + ' ' + cfg.nom) + '</b>' +
       '<p>' + configSummaryLine(cfg) + '</p></div>' +
       '<div class="config-card-actions">' +
+        '<button type="button" class="config-duplicate" onclick="editDeckConfig(\'' + configEscape(cfg.id) + '\')" aria-label="' + t('presetEdit') + '">' + t('presetEditShort') + '</button>' +
         '<button type="button" class="config-duplicate" onclick="duplicateDeckConfig(\'' + configEscape(cfg.id) + '\')" aria-label="' + t('presetDuplicate') + '">' + t('presetDuplicateShort') + '</button>' +
         '<button type="button" class="admin-minus" onclick="askDeleteDeckConfig(\'' + configEscape(cfg.id) + '\')" aria-label="' + t('presetDelete') + '">−</button>' +
       '</div>' +
@@ -326,12 +328,10 @@ function duplicateConfigName(nom) {
   return name;
 }
 
-// Remplit l'éditeur avec une préconfiguration existante, sans l'enregistrer.
-function duplicateDeckConfig(id) {
-  const cfg = deckConfigs.find(item => item.id === id);
-  if (!cfg) return;
+// Remplit l'éditeur avec le nom, le symbole, la plage et les cartes d'une préconfiguration.
+function fillConfigEditor(cfg, nom) {
   const nameEl = document.getElementById('configName');
-  if (nameEl) nameEl.value = duplicateConfigName(cfg.nom);
+  if (nameEl) nameEl.value = nom;
   configSymbol = cfg.symbole;
   configPlayersMin = cfg.joueursMin;
   configPlayersMax = cfg.joueursMax;
@@ -341,6 +341,60 @@ function duplicateDeckConfig(id) {
   syncConfigPlayerRange();
   renderConfigEditor();
   window.scrollTo(0, 0);
+}
+
+// Remet l'éditeur à vide, pour une nouvelle préconfiguration.
+function resetConfigEditor() {
+  const nameEl = document.getElementById('configName');
+  if (nameEl) nameEl.value = '';
+  configSymbol = CONFIG_SYMBOLS[0];
+  configPlayersMin = 2;
+  configPlayersMax = 4;
+  configCounts = ALL.map(() => 0);
+  configEventsOpen = false;
+  fillConfigSymbolPick();
+  syncConfigPlayerRange();
+  const list = document.getElementById('configSetupList');
+  if (list) delete list.dataset.ready;
+  renderConfigEditor();
+}
+
+// Met à jour le bouton d'enregistrement et le bouton d'annulation selon le mode.
+function syncConfigEditUi() {
+  const saveBtn = document.getElementById('configSaveBtn');
+  const cancelBtn = document.getElementById('configCancelEdit');
+  const editing = !!editingConfigId;
+  if (saveBtn) {
+    saveBtn.setAttribute('data-i18n', editing ? 'presetSaveEdit' : 'presetSave');
+    saveBtn.textContent = t(editing ? 'presetSaveEdit' : 'presetSave');
+  }
+  if (cancelBtn) cancelBtn.classList.toggle('hidden', !editing);
+}
+
+// Charge une préconfiguration dans l'éditeur pour la modifier.
+function editDeckConfig(id) {
+  const cfg = deckConfigs.find(item => item.id === id);
+  if (!cfg) return;
+  editingConfigId = cfg.id;
+  fillConfigEditor(cfg, cfg.nom);
+  syncConfigEditUi();
+  showConfigToast(t('presetEditing'));
+}
+
+// Quitte le mode modification sans enregistrer.
+function cancelEditDeckConfig() {
+  editingConfigId = '';
+  resetConfigEditor();
+  syncConfigEditUi();
+}
+
+// Remplit l'éditeur avec une préconfiguration existante, sans l'enregistrer.
+function duplicateDeckConfig(id) {
+  const cfg = deckConfigs.find(item => item.id === id);
+  if (!cfg) return;
+  editingConfigId = '';
+  fillConfigEditor(cfg, duplicateConfigName(cfg.nom));
+  syncConfigEditUi();
   showConfigToast(t('presetDuplicated'));
 }
 
@@ -351,23 +405,24 @@ function saveNewDeckConfig() {
   if (!nom) { showConfigToast(t('presetNeedName')); return; }
   if (!configSymbol) { showConfigToast(t('presetNeedSymbol')); return; }
   if (configCounts.slice(0, EVENT_START).reduce((a, b) => a + b, 0) === 0) { showConfigToast(t('needCard')); return; }
+  const editing = !!editingConfigId && deckConfigs.some(cfg => cfg.id === editingConfigId);
   const next = normalizeConfig({
-    id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    id: editing ? editingConfigId : ('c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
     nom,
     symbole: configSymbol,
     joueursMin: configPlayersMin,
     joueursMax: configPlayersMax,
     counts: configCounts.slice()
   });
-  saveDeckConfigs(deckConfigs.concat([next])).then(() => {
-    if (nameEl) nameEl.value = '';
-    configCounts = ALL.map(() => 0);
-    configEventsOpen = false;
-    const list = document.getElementById('configSetupList');
-    if (list) delete list.dataset.ready;
-    renderConfigEditor();
+  const list = editing
+    ? deckConfigs.map(cfg => cfg.id === editingConfigId ? next : cfg)
+    : deckConfigs.concat([next]);
+  saveDeckConfigs(list).then(() => {
+    editingConfigId = '';
+    resetConfigEditor();
+    syncConfigEditUi();
     renderSavedConfigs();
-    showConfigToast(t('presetSaved'));
+    showConfigToast(t(editing ? 'presetUpdated' : 'presetSaved'));
   }).catch(() => showConfigToast(t('presetSaveFail')));
 }
 
@@ -398,6 +453,7 @@ function confirmDeleteDeckConfig() {
 // Supprime une préconfiguration enregistrée.
 function deleteDeckConfig(id) {
   saveDeckConfigs(deckConfigs.filter(cfg => cfg.id !== id)).then(() => {
+    if (editingConfigId === id) cancelEditDeckConfig();
     renderSavedConfigs();
     showConfigToast(t('presetDeleted'));
   }).catch(() => showConfigToast(t('presetSaveFail')));
@@ -419,6 +475,7 @@ function initConfigPage() {
   fillConfigSymbolPick();
   syncConfigPlayerRange();
   renderConfigEditor();
+  syncConfigEditUi();
   loadDeckConfigs().then(() => renderSavedConfigs());
 }
 
@@ -615,6 +672,7 @@ window.addEventListener('loveletter-lang', () => {
     renderConfigEditor();
   }
   if (document.getElementById('savedConfigList')) renderSavedConfigs();
+  if (document.getElementById('configSaveBtn')) syncConfigEditUi();
   if (document.getElementById('presetPopup') && !document.getElementById('presetPopup').classList.contains('hidden')) renderPresetPopup();
   if (document.getElementById('saveConfigForm') && !document.getElementById('saveConfigForm').classList.contains('hidden')) fillGameConfigSymbolPick();
 });
