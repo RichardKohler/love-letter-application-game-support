@@ -14,9 +14,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=tank">
+<link rel="stylesheet" href="../css/styles.css?v=player-sheet">
 <script src="../js/cards.js?v=presets7"></script>
-<script src="../js/i18n.js?v=princess"></script>
+<script src="../js/i18n.js?v=player-sheet"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -35,6 +35,12 @@
         <option value="" data-i18n="historyAll">Tous</option>
       </select>
     </label>
+    <label class="settings-row">
+      <span data-i18n="historyGuild">Guilde</span>
+      <select id="historyGuildFilter" onchange="onHistoryGuildFilter()">
+        <option value="" data-i18n="historyAllGuilds">Toutes</option>
+      </select>
+    </label>
     <p id="historyCount" class="history-count">0 parties jouées</p>
   </div>
   <div id="historyList" class="history-list">
@@ -42,6 +48,6 @@
   </div>
   <a class="big ghost" href="patch-menu.html" data-i18n="back">Retour</a>
 </main>
-<script src="../js/game.js?v=princess"></script>
+<script src="../js/game.js?v=player-sheet"></script>
 </body>
 </html>

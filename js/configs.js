@@ -289,9 +289,42 @@ function renderSavedConfigs() {
       (cfg.base ? ' · ' + t('baseGame') : '') +
       (cfg.extension ? ' · ' + t('setupExpansion') : '') +
       (cfg.events ? ' · ' + t('events') : '') + '</p></div>' +
-      '<button type="button" class="admin-minus" onclick="askDeleteDeckConfig(\'' + configEscape(cfg.id) + '\')" aria-label="' + t('presetDelete') + '">−</button>' +
+      '<div class="config-card-actions">' +
+        '<button type="button" class="config-duplicate" onclick="duplicateDeckConfig(\'' + configEscape(cfg.id) + '\')" aria-label="' + t('presetDuplicate') + '">' + t('presetDuplicateShort') + '</button>' +
+        '<button type="button" class="admin-minus" onclick="askDeleteDeckConfig(\'' + configEscape(cfg.id) + '\')" aria-label="' + t('presetDelete') + '">−</button>' +
+      '</div>' +
     '</article>'
   ).join('');
+}
+
+// Construit un nom libre pour la copie d'une préconfiguration.
+function duplicateConfigName(nom) {
+  const suffix = t('presetCopySuffix');
+  let n = 1;
+  let name = (nom + suffix).slice(0, 40);
+  while (deckConfigs.some(cfg => cfg.nom.toLowerCase() === name.toLowerCase())) {
+    n += 1;
+    name = (nom + suffix + ' ' + n).slice(0, 40);
+  }
+  return name;
+}
+
+// Remplit l'éditeur avec une préconfiguration existante, sans l'enregistrer.
+function duplicateDeckConfig(id) {
+  const cfg = deckConfigs.find(item => item.id === id);
+  if (!cfg) return;
+  const nameEl = document.getElementById('configName');
+  if (nameEl) nameEl.value = duplicateConfigName(cfg.nom);
+  configSymbol = cfg.symbole;
+  configPlayersMin = cfg.joueursMin;
+  configPlayersMax = cfg.joueursMax;
+  configCounts = configPadCounts(cfg.counts);
+  configEventsOpen = configUsesEvents(configCounts);
+  fillConfigSymbolPick();
+  syncConfigPlayerRange();
+  renderConfigEditor();
+  window.scrollTo(0, 0);
+  showConfigToast(t('presetDuplicated'));
 }
 
 // Enregistre une nouvelle préconfiguration.

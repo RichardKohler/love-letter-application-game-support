@@ -757,6 +757,7 @@ function formatHistoryDate(value) {
 
 let historyEntries = [];
 let historyFilter = '';
+let historyGuildFilter = '';
 let historyReady = false;
 let latestHistoryKey = '';
 let historyBannerTimer = null;
@@ -791,10 +792,42 @@ function fillHistoryFilter() {
   }
 }
 
-// Retourne les parties correspondant au filtre de gagnant.
+// Liste les guildes distinctes présentes dans l'historique.
+function historyGuilds() {
+  const seen = {};
+  const names = [];
+  historyEntries.forEach(entry => {
+    const nom = String(entry.guilde || '').trim();
+    if (!nom) return;
+    const key = nom.toLowerCase();
+    if (seen[key]) return;
+    seen[key] = true;
+    names.push(nom);
+  });
+  return names.sort((a, b) => a.localeCompare(b, getLang()));
+}
+
+// Remplit la liste déroulante des guildes, avec Toutes par défaut.
+function fillHistoryGuildFilter() {
+  const select = document.getElementById('historyGuildFilter');
+  if (!select) return;
+  const guilds = historyGuilds();
+  select.innerHTML = '<option value="">' + t('historyAllGuilds') + '</option>' +
+    guilds.map(nom => '<option value="' + escapeHtml(nom) + '">' + escapeHtml(nom) + '</option>').join('');
+  if (historyGuildFilter && guilds.some(nom => nom === historyGuildFilter)) select.value = historyGuildFilter;
+  else {
+    historyGuildFilter = '';
+    select.value = '';
+  }
+}
+
+// Retourne les parties correspondant aux filtres de gagnant et de guilde.
 function filteredHistory() {
-  if (!historyFilter) return historyEntries;
-  return historyEntries.filter(entry => String(entry.gagnant || '') === historyFilter);
+  return historyEntries.filter(entry => {
+    if (historyFilter && String(entry.gagnant || '') !== historyFilter) return false;
+    if (historyGuildFilter && String(entry.guilde || '') !== historyGuildFilter) return false;
+    return true;
+  });
 }
 
 // Affiche le nombre de parties, total ou filtré.
@@ -811,12 +844,20 @@ function onHistoryFilter() {
   paintHistory(historyEntries);
 }
 
+// Applique le filtre choisi dans la liste des guildes.
+function onHistoryGuildFilter() {
+  const select = document.getElementById('historyGuildFilter');
+  historyGuildFilter = select ? select.value : '';
+  paintHistory(historyEntries);
+}
+
 // Dessine la liste des parties, de la plus récente à la plus ancienne.
 function paintHistory(entries) {
   const list = document.getElementById('historyList');
   if (!list) return;
   historyEntries = entries.slice().sort((a, b) => historyDateValue(b.date) - historyDateValue(a.date));
   fillHistoryFilter();
+  fillHistoryGuildFilter();
   const shown = filteredHistory();
   paintHistoryCount(shown.length);
   if (!shown.length) {
@@ -1078,7 +1119,7 @@ function rankingRows(players, trophees) {
     const crown = !allZero && topScore !== null && p.score === topScore
       ? '<span class="rank-crown" aria-hidden="true">👑</span>'
       : '';
-    return '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(p.nom) + crown + trophyMarks(p.nom, trophees) + '</td><td>' + p.score + '</td><td>' + tokenCount(p) + '</td></tr>';
+    return '<tr><td>' + (i + 1) + '</td><td><a class="rank-player" href="joueur.html?nom=' + encodeURIComponent(p.nom) + '">' + escapeHtml(p.nom) + '</a>' + crown + trophyMarks(p.nom, trophees) + '</td><td>' + p.score + '</td><td>' + tokenCount(p) + '</td></tr>';
   }).join('');
 }
 
@@ -1505,6 +1546,37 @@ function copyLink() {
   copyText(link).then(ok => showToast(ok ? t('linkCopied') : link));
 }
 
+// Construit le générateur de QR code chargé dans la page.
+function qrFactory() {
+  return typeof qrcode === 'function' ? qrcode : null;
+}
+
+// Affiche le QR code du lien de la partie.
+function openQrLink() {
+  if (current === 'game') publishGameLink();
+  const popup = document.getElementById('qrPopup');
+  const box = document.getElementById('qrBox');
+  if (!popup || !box) return;
+  const link = gameLink();
+  const makeQr = qrFactory();
+  try {
+    if (!makeQr) throw new Error('qr');
+    const qr = makeQr(0, 'M');
+    qr.addData(link);
+    qr.make();
+    box.innerHTML = qr.createImgTag(5, 8);
+  } catch (e) {
+    box.innerHTML = '<p>' + t('qrFail') + '</p>';
+  }
+  popup.classList.remove('hidden');
+}
+
+// Ferme la fenêtre du QR code.
+function closeQrLink() {
+  const popup = document.getElementById('qrPopup');
+  if (popup) popup.classList.add('hidden');
+}
+
 // Ouvre une partie à partir d'un lien reçu.
 function applySharedGame(raw) {
   try {
@@ -1705,8 +1777,130 @@ document.addEventListener('touchcancel', () => {
   if (!rankRefreshing) setRankRefresh(false);
 }, { passive: true });
 
+let playerSheetName = '';
+let playerSheetPlayers = [];
+let playerSheetGuilds = [];
+let playerSheetHistory = [];
+
+// Lit le nom du joueur demandé dans l'adresse de la fiche.
+function playerSheetQueryName() {
+  const params = new URLSearchParams(location.search);
+  return String(params.get('nom') || '').trim();
+}
+
+// Indique si un nom correspond au joueur de la fiche.
+function playerSheetMatch(name) {
+  return String(name || '').trim().toLowerCase() === playerSheetName.toLowerCase();
+}
+
+// Compte les trophées obtenus par le joueur dans l'historique.
+function playerTrophyCounts(entries) {
+  const keys = ['clown', 'second', 'killer', 'tank', 'mastermind', 'princess'];
+  const counts = {};
+  keys.forEach(key => { counts[key] = 0; });
+  entries.forEach(entry => {
+    const trophees = normalizeTrophees(entry.trophees);
+    keys.forEach(key => {
+      if (playerSheetMatch(trophees[key])) counts[key] += 1;
+    });
+  });
+  return counts;
+}
+
+// Retourne les dernières parties où le joueur a gagné ou reçu un trophée.
+function playerRecentGames(entries) {
+  return entries.filter(entry => {
+    if (playerSheetMatch(entry.gagnant)) return true;
+    const trophees = normalizeTrophees(entry.trophees);
+    return ['clown', 'second', 'killer', 'tank', 'mastermind', 'princess'].some(key => playerSheetMatch(trophees[key]));
+  }).slice(0, 8);
+}
+
+// Dessine la fiche du joueur.
+function paintPlayerSheet() {
+  const box = document.getElementById('playerSheet');
+  if (!box) return;
+  if (!playerSheetName) {
+    box.innerHTML = '<p class="history-empty">' + t('playerMissing') + '</p>';
+    return;
+  }
+  const player = playerSheetPlayers.find(item => playerSheetMatch(item.nom));
+  const guilds = playerSheetGuilds.filter(guild => guild.membres.some(member => playerSheetMatch(member.nom)));
+  if (!player && !guilds.length) {
+    box.innerHTML = '<p class="history-empty">' + t('playerMissing') + '</p>';
+    return;
+  }
+  const wins = player ? player.score : 0;
+  const tokens = player ? tokenCount(player) : 0;
+  const current = [];
+  guilds.forEach(guild => {
+    const marks = trophyMarks(playerSheetName, guild.trophees);
+    if (marks) current.push('<p>' + escapeHtml(guild.emoji + ' ' + guild.nom) + ' ' + marks + '</p>');
+  });
+  const obtained = playerTrophyCounts(playerSheetHistory);
+  const obtainedHtml = [
+    ['clown', '🤡', 'trophyClown'],
+    ['second', '🥈', 'trophySecond'],
+    ['killer', '🗡️', 'trophyKiller'],
+    ['tank', tankTrophyIcon(), 'trophyTank'],
+    ['mastermind', '🧠', 'trophyMastermind'],
+    ['princess', '💅', 'trophyPrincess']
+  ].map(([key, icon, label]) => '<p>' + icon + ' ' + escapeHtml(t(label)) + ' : ' + obtained[key] + '</p>').join('');
+  const guildHtml = guilds.length
+    ? guilds.map(guild => {
+      const member = guild.membres.find(item => playerSheetMatch(item.nom));
+      return '<p>' + escapeHtml(guild.emoji + ' ' + guild.nom) + ' · ' + t('score') + ' ' + (member ? member.score : 0) + ' · ' + t('tokens') + ' ' + (member ? tokenCount(member) : 0) + '</p>';
+    }).join('')
+    : '<p>' + t('adminNoGuild') + '</p>';
+  const recent = playerRecentGames(playerSheetHistory);
+  const recentHtml = recent.length
+    ? recent.map(entry =>
+      '<article class="history-card">' +
+        '<p><b>' + t('historyDate') + '</b> ' + escapeHtml(formatHistoryDate(entry.date)) + '</p>' +
+        '<p><b>' + t('historyWinner') + '</b> ' + escapeHtml(entry.gagnant || '') + '</p>' +
+        (entry.guilde ? '<p><b>' + t('guild') + '</b> ' + escapeHtml((entry.emoji ? entry.emoji + ' ' : '') + entry.guilde) + '</p>' : '') +
+        historyTropheeHtml(entry.trophees) +
+      '</article>'
+    ).join('')
+    : '<p class="history-empty">' + t('playerNoGames') + '</p>';
+  box.innerHTML =
+    '<h2 class="page-heading">' + escapeHtml(player ? player.nom : playerSheetName) + '</h2>' +
+    '<div class="player-stats">' +
+      '<p><b>' + t('score') + '</b> ' + wins + '</p>' +
+      '<p><b>' + t('tokens') + '</b> ' + tokens + '</p>' +
+    '</div>' +
+    '<h3 class="rules-section">' + t('playerGuilds') + '</h3>' + guildHtml +
+    '<h3 class="rules-section">' + t('playerCurrentTrophies') + '</h3>' + (current.length ? current.join('') : '<p>' + t('playerNoTrophy') + '</p>') +
+    '<h3 class="rules-section">' + t('playerTrophiesWon') + '</h3>' + obtainedHtml +
+    '<h3 class="rules-section">' + t('playerRecentGames') + '</h3>' + recentHtml;
+}
+
+// Charge le classement, les guildes et l'historique pour la fiche joueur.
+function loadPlayerSheet() {
+  const box = document.getElementById('playerSheet');
+  if (!box) return;
+  playerSheetName = playerSheetQueryName();
+  box.innerHTML = '<p class="history-empty">' + t('loading') + '</p>';
+  const historyLoad = db
+    ? authReady.then(() => historyRef().orderBy('date', 'desc').get()).then(snapshot => {
+      const entries = [];
+      snapshot.forEach(doc => entries.push(doc.data() || {}));
+      return entries;
+    })
+    : Promise.resolve([]);
+  Promise.all([loadPlayers(), loadGuilds(), historyLoad]).then(([players, guilds, entries]) => {
+    playerSheetPlayers = players || [];
+    playerSheetGuilds = guilds || [];
+    playerSheetHistory = (entries || []).slice().sort((a, b) => historyDateValue(b.date) - historyDateValue(a.date));
+    paintPlayerSheet();
+  }).catch(() => {
+    box.innerHTML = '<p class="history-empty">' + t('historyLoadFail') + '</p>';
+  });
+}
+
 if (document.getElementById('rankingBody')) listenRanking();
 if (document.getElementById('historyList')) listenHistory();
+if (document.getElementById('playerSheet')) loadPlayerSheet();
 
 // Quand la langue change, les écrans déjà affichés sont redessinés.
 window.addEventListener('loveletter-lang', () => {
@@ -1745,6 +1939,7 @@ window.addEventListener('loveletter-lang', () => {
   if (document.getElementById('trophyClown')) fillTrophySelects(winnerPlayers, winnerGuilds);
   if (document.getElementById('rankingBody')) renderRanking();
   if (document.getElementById('historyList')) paintHistory(historyEntries);
+  if (document.getElementById('playerSheet')) paintPlayerSheet();
   const banner = document.getElementById('historyBanner');
   if (banner && banner.dataset.winner && !banner.classList.contains('hidden')) {
     banner.textContent = banner.dataset.winner + ' ' + t('historyWon');
