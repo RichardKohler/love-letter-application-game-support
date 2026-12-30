@@ -274,6 +274,26 @@ function renderConfigEditor() {
   if (totalEl) totalEl.textContent = total + ' ' + t('cardsInDeck');
 }
 
+// Compte les cartes du paquet, sans les événements.
+function configDeckSize(cfg) {
+  return cfg.counts.slice(0, EVENT_START).reduce((sum, n) => sum + n, 0);
+}
+
+// Formate le nombre de cartes pour l'affichage compact d'une préconfiguration.
+function configDeckSizeLabel(cfg) {
+  const n = configDeckSize(cfg);
+  return n + ' ' + t(n === 1 ? 'presetCardOne' : 'presetCards');
+}
+
+// Construit la ligne compacte des filtres, suivie du nombre de cartes.
+function configSummaryLine(cfg) {
+  return t('presetPlayersRange') + ' ' + cfg.joueursMin + '–' + cfg.joueursMax +
+    (cfg.base ? ' · ' + t('baseGame') : '') +
+    (cfg.extension ? ' · ' + t('setupExpansion') : '') +
+    (cfg.events ? ' · ' + t('events') : '') +
+    ' · ' + configDeckSizeLabel(cfg);
+}
+
 // Affiche les préconfigurations déjà enregistrées.
 function renderSavedConfigs() {
   const box = document.getElementById('savedConfigList');
@@ -285,10 +305,7 @@ function renderSavedConfigs() {
   box.innerHTML = deckConfigs.map(cfg =>
     '<article class="config-card">' +
       '<div><b>' + configEscape(cfg.symbole + ' ' + cfg.nom) + '</b>' +
-      '<p>' + t('presetPlayersRange') + ' ' + cfg.joueursMin + '–' + cfg.joueursMax +
-      (cfg.base ? ' · ' + t('baseGame') : '') +
-      (cfg.extension ? ' · ' + t('setupExpansion') : '') +
-      (cfg.events ? ' · ' + t('events') : '') + '</p></div>' +
+      '<p>' + configSummaryLine(cfg) + '</p></div>' +
       '<div class="config-card-actions">' +
         '<button type="button" class="config-duplicate" onclick="duplicateDeckConfig(\'' + configEscape(cfg.id) + '\')" aria-label="' + t('presetDuplicate') + '">' + t('presetDuplicateShort') + '</button>' +
         '<button type="button" class="admin-minus" onclick="askDeleteDeckConfig(\'' + configEscape(cfg.id) + '\')" aria-label="' + t('presetDelete') + '">−</button>' +
@@ -436,7 +453,7 @@ function renderPresetPopup() {
   list.innerHTML = matches.map(cfg =>
     '<button type="button" class="preset-choice" onclick="applyDeckConfig(\'' + configEscape(cfg.id) + '\')">' +
       '<span class="preset-symbol">' + configEscape(cfg.symbole) + '</span>' +
-      '<span><b>' + configEscape(cfg.nom) + '</b><small>' + t('presetPlayersRange') + ' ' + cfg.joueursMin + '–' + cfg.joueursMax + '</small></span>' +
+      '<span><b>' + configEscape(cfg.nom) + '</b><small>' + t('presetPlayersRange') + ' ' + cfg.joueursMin + '–' + cfg.joueursMax + ' · ' + configDeckSizeLabel(cfg) + '</small></span>' +
     '</button>'
   ).join('');
 }

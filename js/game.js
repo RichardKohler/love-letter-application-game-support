@@ -25,6 +25,7 @@ let baseSetupOpen = true;
 let extSetupOpen = true;
 let playedCardsOpen = false;
 let drawnEvent = null;
+let seenEvents = [];
 let gameId = null;
 const DEFAULT_PLAYERS = [
   { nom: 'Julien', score: 0 },
@@ -131,6 +132,7 @@ function newGame() {
   extSetupOpen = true;
   playedCardsOpen = false;
   drawnEvent = null;
+  seenEvents = [];
   gameId = null;
   stopGameListen();
   const list = document.getElementById('setupList');
@@ -317,6 +319,35 @@ function selectedEvents() {
   return picked;
 }
 
+// Garde seulement les numéros d'événements valides déjà apparus.
+function padSeenEvents(list) {
+  if (!Array.isArray(list) || typeof EVENTS === 'undefined') return [];
+  return list.filter(n => Number.isInteger(n) && n >= 0 && n < EVENTS.length);
+}
+
+// Mémorise un événement déjà tiré pendant cette partie.
+function rememberEvent(n) {
+  if (!Number.isInteger(n)) return;
+  if (!seenEvents.includes(n)) seenEvents.push(n);
+}
+
+// Donne plus de poids aux événements pas encore apparus dans la partie.
+function eventDrawWeight(n) {
+  return seenEvents.includes(n) ? 1 : 10;
+}
+
+// Tire un événement dans la liste, avec les poids de la partie.
+function pickWeightedEvent(pool) {
+  const weights = pool.map(eventDrawWeight);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let roll = Math.random() * total;
+  for (let i = 0; i < pool.length; i++) {
+    roll -= weights[i];
+    if (roll < 0) return pool[i];
+  }
+  return pool[pool.length - 1];
+}
+
 // Tire au hasard un événement parmi ceux sélectionnés.
 function drawEvent(avoidCurrent) {
   const picked = selectedEvents();
@@ -328,7 +359,8 @@ function drawEvent(avoidCurrent) {
   if (avoidCurrent && drawnEvent != null && picked.length > 1) {
     pool = picked.filter(n => n !== drawnEvent);
   }
-  drawnEvent = pool[Math.floor(Math.random() * pool.length)];
+  drawnEvent = pickWeightedEvent(pool);
+  rememberEvent(drawnEvent);
 }
 
 // Affiche l'événement tiré au début de la partie.
@@ -352,6 +384,7 @@ function startGame() {
   if (!eventsOpen) clearEvents();
   if (counts.slice(0, EVENT_START).reduce((a, b) => a + b, 0) === 0) { alert(t('needCard')); return false; }
   left = counts.slice();
+  seenEvents = [];
   drawEvent();
   gameId = newGameId();
   selectedWinner = null;
@@ -478,7 +511,7 @@ function showRules(from) {
 }
 
 // Enregistre la partie en cours dans le navigateur.
-function save() { localStorage.setItem('loveletter', JSON.stringify({ counts, left, drawnEvent, gameId })); }
+function save() { localStorage.setItem('loveletter', JSON.stringify({ counts, left, drawnEvent, seenEvents, gameId })); }
 
 // Crée un identifiant unique pour une partie partagée.
 function newGameId() {
@@ -487,7 +520,7 @@ function newGameId() {
 
 // Rassemble l'état de la partie pour le lien et Firestore.
 function gameState() {
-  return { id: gameId, counts, left, drawnEvent };
+  return { id: gameId, counts, left, drawnEvent, seenEvents };
 }
 
 // Écrit l'état de la partie dans Firestore.
@@ -508,11 +541,14 @@ function applyRemoteState(data) {
   const nextCounts = padCounts(data.counts);
   const nextLeft = padCounts(data.left);
   const nextEvent = Number.isInteger(data.drawnEvent) ? data.drawnEvent : null;
-  if (JSON.stringify({ counts, left, drawnEvent }) === JSON.stringify({ counts: nextCounts, left: nextLeft, drawnEvent: nextEvent })) return;
+  const nextSeen = padSeenEvents(data.seenEvents);
+  if (JSON.stringify({ counts, left, drawnEvent, seenEvents }) === JSON.stringify({ counts: nextCounts, left: nextLeft, drawnEvent: nextEvent, seenEvents: nextSeen })) return;
   applyingRemote = true;
   counts = nextCounts;
   left = nextLeft;
   drawnEvent = nextEvent;
+  seenEvents = nextSeen.slice();
+  rememberEvent(drawnEvent);
   if (data.id) gameId = data.id;
   save();
   publishGameLink();
@@ -1589,6 +1625,8 @@ function applySharedGame(raw) {
     counts = padCounts(data.counts);
     left = padCounts(data.left);
     drawnEvent = Number.isInteger(data.drawnEvent) ? data.drawnEvent : null;
+    seenEvents = padSeenEvents(data.seenEvents);
+    rememberEvent(drawnEvent);
     gameId = data.id || gameId || newGameId();
     save();
     publishGameLink();
@@ -1700,7 +1738,7 @@ document.addEventListener('touchcancel', () => {
 
 if (document.getElementById('home')) {
   const saved = localStorage.getItem('loveletter');
-  if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; gameId = s.gameId || null; }
+  if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; seenEvents = padSeenEvents(s.seenEvents); rememberEvent(drawnEvent); gameId = s.gameId || null; }
   openSharedGame();
   setHomeZoomLock(document.body.classList.contains('home-screen'));
   document.addEventListener('gesturestart', preventHomePinch, { passive: false });
@@ -1781,6 +1819,8 @@ let playerSheetName = '';
 let playerSheetPlayers = [];
 let playerSheetGuilds = [];
 let playerSheetHistory = [];
+const PLAYER_RECENT_PAGE = 10;
+let playerRecentShown = PLAYER_RECENT_PAGE;
 
 // Lit le nom du joueur demandé dans l'adresse de la fiche.
 function playerSheetQueryName() {
@@ -1813,7 +1853,13 @@ function playerRecentGames(entries) {
     if (playerSheetMatch(entry.gagnant)) return true;
     const trophees = normalizeTrophees(entry.trophees);
     return ['clown', 'second', 'killer', 'tank', 'mastermind', 'princess'].some(key => playerSheetMatch(trophees[key]));
-  }).slice(0, 8);
+  });
+}
+
+// Affiche les 10 parties suivantes de la fiche joueur.
+function showMorePlayerGames() {
+  playerRecentShown += PLAYER_RECENT_PAGE;
+  paintPlayerSheet();
 }
 
 // Dessine la fiche du joueur.
@@ -1852,16 +1898,20 @@ function paintPlayerSheet() {
       return '<p>' + escapeHtml(guild.emoji + ' ' + guild.nom) + ' · ' + t('score') + ' ' + (member ? member.score : 0) + ' · ' + t('tokens') + ' ' + (member ? tokenCount(member) : 0) + '</p>';
     }).join('')
     : '<p>' + t('adminNoGuild') + '</p>';
-  const recent = playerRecentGames(playerSheetHistory);
+  const allRecent = playerRecentGames(playerSheetHistory);
+  const recent = allRecent.slice(0, playerRecentShown);
   const recentHtml = recent.length
-    ? recent.map(entry =>
+    ? '<div class="player-games">' + recent.map(entry =>
       '<article class="history-card">' +
         '<p><b>' + t('historyDate') + '</b> ' + escapeHtml(formatHistoryDate(entry.date)) + '</p>' +
         '<p><b>' + t('historyWinner') + '</b> ' + escapeHtml(entry.gagnant || '') + '</p>' +
         (entry.guilde ? '<p><b>' + t('guild') + '</b> ' + escapeHtml((entry.emoji ? entry.emoji + ' ' : '') + entry.guilde) + '</p>' : '') +
         historyTropheeHtml(entry.trophees) +
       '</article>'
-    ).join('')
+    ).join('') + '</div>' +
+      (allRecent.length > recent.length
+        ? '<button class="big ghost" type="button" onclick="showMorePlayerGames()">' + t('playerShowMore') + '</button>'
+        : '')
     : '<p class="history-empty">' + t('playerNoGames') + '</p>';
   box.innerHTML =
     '<h2 class="page-heading">' + escapeHtml(player ? player.nom : playerSheetName) + '</h2>' +
@@ -1880,6 +1930,7 @@ function loadPlayerSheet() {
   const box = document.getElementById('playerSheet');
   if (!box) return;
   playerSheetName = playerSheetQueryName();
+  playerRecentShown = PLAYER_RECENT_PAGE;
   box.innerHTML = '<p class="history-empty">' + t('loading') + '</p>';
   const historyLoad = db
     ? authReady.then(() => historyRef().orderBy('date', 'desc').get()).then(snapshot => {
