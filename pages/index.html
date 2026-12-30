@@ -19,9 +19,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=player-sheet">
+<link rel="stylesheet" href="../css/styles.css?v=config-rating">
 <script src="../js/cards.js?v=presets7"></script>
-<script src="../js/i18n.js?v=config-cards"></script>
+<script src="../js/i18n.js?v=config-rating"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -71,6 +71,12 @@
         <p class="advanced-help" data-i18n="tokensHelp">Jetons de faveur gagnés par chaque membre de la guilde pendant cette partie.</p>
         <div id="winnerTokenList" class="token-list"></div>
       </details>
+      <div id="configRatingBox" class="config-rating hidden">
+        <p data-i18n="presetRateTitle">Noter la préconfiguration</p>
+        <p id="configRatingName"></p>
+        <div id="configStarPick" class="star-pick"></div>
+        <p id="configStarValue" class="advanced-help" data-i18n="presetRateOptional">Note facultative, par demi-étoile.</p>
+      </div>
       <details id="advancedResults" class="advanced-results">
         <summary data-i18n="advancedResults">Résultats avancés</summary>
         <p class="advanced-help" data-i18n="advancedHelp">Ces trophées concernent la guilde choisie et remplacent ceux de la partie précédente.</p>
@@ -210,7 +216,7 @@
 </main>
 <script src="../js/tips.js?v=princess"></script>
 <script src="../js/qrcode.js?v=player-sheet"></script>
-<script src="../js/game.js?v=event-bias"></script>
-<script src="../js/configs.js?v=config-cards"></script>
+<script src="../js/game.js?v=config-rating"></script>
+<script src="../js/configs.js?v=config-rating"></script>
 </body>
 </html>

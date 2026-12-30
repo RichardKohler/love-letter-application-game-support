@@ -21,6 +21,8 @@ let gameConfigPlayersMin = 2;
 let gameConfigPlayersMax = 4;
 let pendingDeleteConfigId = '';
 let editingConfigId = '';
+let activeConfigId = '';
+let pendingConfigRating = 0;
 
 const configFirebase = {
   apiKey: "AIzaSyDew2krjYRsr4ka9OCTls-fjQPW1d5N0Kc",
@@ -68,6 +70,12 @@ function configUsesEvents(counts) {
   return counts.slice(EVENT_START).some(n => n > 0);
 }
 
+// Garde seulement les notes valides, par demi-étoile, de 0,5 à 5.
+function normalizeConfigNotes(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map(n => Math.round(Number(n) * 2) / 2).filter(n => n >= 0.5 && n <= 5);
+}
+
 // Nettoie une préconfiguration lue en mémoire ou dans Firestore.
 function normalizeConfig(item) {
   if (!item) return null;
@@ -85,6 +93,7 @@ function normalizeConfig(item) {
     joueursMin,
     joueursMax,
     counts,
+    notes: normalizeConfigNotes(item.notes),
     base: configUsesBase(counts),
     extension: configUsesExtension(counts),
     events: configUsesEvents(counts)
@@ -286,13 +295,40 @@ function configDeckSizeLabel(cfg) {
   return n + ' ' + t(n === 1 ? 'presetCardOne' : 'presetCards');
 }
 
-// Construit la ligne compacte des filtres, suivie du nombre de cartes.
+// Calcule la moyenne des notes d'une préconfiguration.
+function configRatingAverage(cfg) {
+  const notes = cfg && Array.isArray(cfg.notes) ? cfg.notes : [];
+  if (!notes.length) return null;
+  return notes.reduce((sum, n) => sum + n, 0) / notes.length;
+}
+
+// Dessine cinq étoiles, avec des demi-étoiles selon la note.
+function configStarsHtml(value) {
+  const score = Math.max(0, Math.min(5, Number(value) || 0));
+  let html = '<span class="config-stars" aria-hidden="true">';
+  for (let i = 1; i <= 5; i++) {
+    const fill = score >= i ? 100 : (score >= i - 0.5 ? 50 : 0);
+    html += '<span class="config-star"><span class="config-star-fill" style="width:' + fill + '%">★</span>★</span>';
+  }
+  return html + '</span>';
+}
+
+// Formate la note moyenne à afficher à côté du nombre de cartes.
+function configRatingLabel(cfg) {
+  const avg = configRatingAverage(cfg);
+  if (avg == null) return configStarsHtml(0);
+  const rounded = Math.round(avg * 10) / 10;
+  return configStarsHtml(rounded) + ' ' + rounded.toFixed(1);
+}
+
+// Construit la ligne compacte des filtres, suivie du nombre de cartes et de la note.
 function configSummaryLine(cfg) {
   return t('presetPlayersRange') + ' ' + cfg.joueursMin + '–' + cfg.joueursMax +
     (cfg.base ? ' · ' + t('baseGame') : '') +
     (cfg.extension ? ' · ' + t('setupExpansion') : '') +
     (cfg.events ? ' · ' + t('events') : '') +
-    ' · ' + configDeckSizeLabel(cfg);
+    ' · ' + configDeckSizeLabel(cfg) +
+    ' · ' + configRatingLabel(cfg);
 }
 
 // Affiche les préconfigurations déjà enregistrées.
@@ -406,13 +442,15 @@ function saveNewDeckConfig() {
   if (!configSymbol) { showConfigToast(t('presetNeedSymbol')); return; }
   if (configCounts.slice(0, EVENT_START).reduce((a, b) => a + b, 0) === 0) { showConfigToast(t('needCard')); return; }
   const editing = !!editingConfigId && deckConfigs.some(cfg => cfg.id === editingConfigId);
+  const previous = editing ? deckConfigs.find(cfg => cfg.id === editingConfigId) : null;
   const next = normalizeConfig({
     id: editing ? editingConfigId : ('c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
     nom,
     symbole: configSymbol,
     joueursMin: configPlayersMin,
     joueursMax: configPlayersMax,
-    counts: configCounts.slice()
+    counts: configCounts.slice(),
+    notes: previous ? previous.notes : []
   });
   const list = editing
     ? deckConfigs.map(cfg => cfg.id === editingConfigId ? next : cfg)
@@ -510,7 +548,7 @@ function renderPresetPopup() {
   list.innerHTML = matches.map(cfg =>
     '<button type="button" class="preset-choice" onclick="applyDeckConfig(\'' + configEscape(cfg.id) + '\')">' +
       '<span class="preset-symbol">' + configEscape(cfg.symbole) + '</span>' +
-      '<span><b>' + configEscape(cfg.nom) + '</b><small>' + t('presetPlayersRange') + ' ' + cfg.joueursMin + '–' + cfg.joueursMax + ' · ' + configDeckSizeLabel(cfg) + '</small></span>' +
+      '<span><b>' + configEscape(cfg.nom) + '</b><small>' + t('presetPlayersRange') + ' ' + cfg.joueursMin + '–' + cfg.joueursMax + ' · ' + configDeckSizeLabel(cfg) + ' · ' + configRatingLabel(cfg) + '</small></span>' +
     '</button>'
   ).join('');
 }
@@ -560,6 +598,8 @@ function applyDeckConfig(id) {
   if (!cfg || typeof counts === 'undefined') return;
   counts = configPadCounts(cfg.counts);
   eventsOpen = cfg.events;
+  activeConfigId = cfg.id;
+  pendingConfigRating = 0;
   if (!eventsOpen) {
     for (let i = EVENT_START; i < ALL.length; i++) counts[i] = 0;
   }
@@ -660,6 +700,65 @@ function saveGameDeckConfig() {
   });
 }
 
+// Dessine les étoiles cliquables, avec une demi-étoile à gauche et une étoile entière à droite.
+function fillConfigStarPick() {
+  const box = document.getElementById('configStarPick');
+  if (!box) return;
+  box.innerHTML = [1, 2, 3, 4, 5].map(i => {
+    const fill = pendingConfigRating >= i ? 100 : (pendingConfigRating >= i - 0.5 ? 50 : 0);
+    return '<span class="star-pick-star">' +
+      '<button type="button" class="star-half left" onclick="setConfigRating(' + (i - 0.5) + ')" aria-label="' + (i - 0.5) + ' ' + t('presetStars') + '"></button>' +
+      '<button type="button" class="star-half right" onclick="setConfigRating(' + i + ')" aria-label="' + i + ' ' + t('presetStars') + '"></button>' +
+      '<span class="config-star"><span class="config-star-fill" style="width:' + fill + '%">★</span>★</span>' +
+    '</span>';
+  }).join('');
+  const valueEl = document.getElementById('configStarValue');
+  if (valueEl) valueEl.textContent = pendingConfigRating ? pendingConfigRating.toFixed(1) + ' / 5' : t('presetRateOptional');
+}
+
+// Mémorise la note choisie pour la préconfiguration de la partie.
+function setConfigRating(value) {
+  pendingConfigRating = Math.round(Number(value) * 2) / 2;
+  fillConfigStarPick();
+}
+
+// Affiche la notation si la partie a utilisé une préconfiguration.
+function fillConfigRating() {
+  const box = document.getElementById('configRatingBox');
+  if (!box) return;
+  if (!activeConfigId) {
+    box.classList.add('hidden');
+    return;
+  }
+  const paint = () => {
+    const cfg = deckConfigs.find(item => item.id === activeConfigId);
+    if (!cfg) {
+      box.classList.add('hidden');
+      return;
+    }
+    box.classList.remove('hidden');
+    const nameEl = document.getElementById('configRatingName');
+    if (nameEl) nameEl.textContent = cfg.symbole + ' ' + cfg.nom;
+    fillConfigStarPick();
+  };
+  if (deckConfigs.length) paint();
+  else loadDeckConfigs().then(paint);
+}
+
+// Enregistre la note de la préconfiguration utilisée pendant la partie.
+function saveActiveConfigRating() {
+  const value = pendingConfigRating;
+  const id = activeConfigId;
+  pendingConfigRating = 0;
+  if (!id || value < 0.5) return Promise.resolve();
+  return loadDeckConfigs().then(() => {
+    const cfg = deckConfigs.find(item => item.id === id);
+    if (!cfg) return deckConfigs;
+    cfg.notes = normalizeConfigNotes((cfg.notes || []).concat([value]));
+    return saveDeckConfigs(deckConfigs);
+  });
+}
+
 if (document.getElementById('configSetupList')) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initConfigPage);
   else initConfigPage();
@@ -674,5 +773,6 @@ window.addEventListener('loveletter-lang', () => {
   if (document.getElementById('savedConfigList')) renderSavedConfigs();
   if (document.getElementById('configSaveBtn')) syncConfigEditUi();
   if (document.getElementById('presetPopup') && !document.getElementById('presetPopup').classList.contains('hidden')) renderPresetPopup();
+  if (document.getElementById('winnerPopup') && !document.getElementById('winnerPopup').classList.contains('hidden')) fillConfigRating();
   if (document.getElementById('saveConfigForm') && !document.getElementById('saveConfigForm').classList.contains('hidden')) fillGameConfigSymbolPick();
 });

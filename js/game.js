@@ -133,6 +133,7 @@ function newGame() {
   playedCardsOpen = false;
   drawnEvent = null;
   seenEvents = [];
+  if (typeof activeConfigId !== 'undefined') activeConfigId = '';
   gameId = null;
   stopGameListen();
   const list = document.getElementById('setupList');
@@ -511,7 +512,7 @@ function showRules(from) {
 }
 
 // Enregistre la partie en cours dans le navigateur.
-function save() { localStorage.setItem('loveletter', JSON.stringify({ counts, left, drawnEvent, seenEvents, gameId })); }
+function save() { localStorage.setItem('loveletter', JSON.stringify({ counts, left, drawnEvent, seenEvents, gameId, configId: typeof activeConfigId !== 'undefined' ? activeConfigId : '' })); }
 
 // Crée un identifiant unique pour une partie partagée.
 function newGameId() {
@@ -520,7 +521,7 @@ function newGameId() {
 
 // Rassemble l'état de la partie pour le lien et Firestore.
 function gameState() {
-  return { id: gameId, counts, left, drawnEvent, seenEvents };
+  return { id: gameId, counts, left, drawnEvent, seenEvents, configId: typeof activeConfigId !== 'undefined' ? activeConfigId : '' };
 }
 
 // Écrit l'état de la partie dans Firestore.
@@ -542,13 +543,16 @@ function applyRemoteState(data) {
   const nextLeft = padCounts(data.left);
   const nextEvent = Number.isInteger(data.drawnEvent) ? data.drawnEvent : null;
   const nextSeen = padSeenEvents(data.seenEvents);
-  if (JSON.stringify({ counts, left, drawnEvent, seenEvents }) === JSON.stringify({ counts: nextCounts, left: nextLeft, drawnEvent: nextEvent, seenEvents: nextSeen })) return;
+  const nextConfigId = String(data.configId || '');
+  const currentConfigId = typeof activeConfigId !== 'undefined' ? activeConfigId : '';
+  if (JSON.stringify({ counts, left, drawnEvent, seenEvents, configId: currentConfigId }) === JSON.stringify({ counts: nextCounts, left: nextLeft, drawnEvent: nextEvent, seenEvents: nextSeen, configId: nextConfigId })) return;
   applyingRemote = true;
   counts = nextCounts;
   left = nextLeft;
   drawnEvent = nextEvent;
   seenEvents = nextSeen.slice();
   rememberEvent(drawnEvent);
+  if (typeof activeConfigId !== 'undefined') activeConfigId = String(data.configId || '');
   if (data.id) gameId = data.id;
   save();
   publishGameLink();
@@ -1345,6 +1349,8 @@ function openWinner() {
   winnerTokenNames = [];
   winnerTokenCounts = {};
   fillWinnerTokens();
+  if (typeof pendingConfigRating !== 'undefined') pendingConfigRating = 0;
+  if (typeof fillConfigRating === 'function') fillConfigRating();
   ['trophyClown', 'trophySecond', 'trophyKiller', 'trophyTank', 'trophyMastermind', 'trophyPrincess'].forEach(id => {
     const select = document.getElementById(id);
     if (select) select.value = '';
@@ -1492,6 +1498,9 @@ function confirmWinner() {
   }).then(() => {
     return saveHistoryEntry(winnerName, chosenGuild).catch(() => showToast(t('historyFail')));
   }).then(() => {
+    if (typeof saveActiveConfigRating !== 'function') return;
+    return saveActiveConfigRating().catch(() => showToast(t('presetRateFail')));
+  }).then(() => {
     const announce = document.getElementById('winnerAnnounce');
     announce.textContent = t('winner') + ' ' + winnerName;
     announce.dataset.winner = winnerName;
@@ -1627,6 +1636,7 @@ function applySharedGame(raw) {
     drawnEvent = Number.isInteger(data.drawnEvent) ? data.drawnEvent : null;
     seenEvents = padSeenEvents(data.seenEvents);
     rememberEvent(drawnEvent);
+    if (typeof activeConfigId !== 'undefined') activeConfigId = String(data.configId || '');
     gameId = data.id || gameId || newGameId();
     save();
     publishGameLink();
@@ -1738,7 +1748,7 @@ document.addEventListener('touchcancel', () => {
 
 if (document.getElementById('home')) {
   const saved = localStorage.getItem('loveletter');
-  if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; seenEvents = padSeenEvents(s.seenEvents); rememberEvent(drawnEvent); gameId = s.gameId || null; }
+  if (saved) { const s = JSON.parse(saved); counts = padCounts(s.counts); left = padCounts(s.left); drawnEvent = Number.isInteger(s.drawnEvent) ? s.drawnEvent : null; seenEvents = padSeenEvents(s.seenEvents); rememberEvent(drawnEvent); gameId = s.gameId || null; if (typeof activeConfigId !== 'undefined') activeConfigId = String(s.configId || ''); }
   openSharedGame();
   setHomeZoomLock(document.body.classList.contains('home-screen'));
   document.addEventListener('gesturestart', preventHomePinch, { passive: false });
