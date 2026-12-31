@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="../css/styles.css?v=jetons">
+<link rel="stylesheet" href="../css/styles.css?v=admin-14b">
 <script src="../js/cards.js?v=presets7"></script>
-<script src="../js/i18n.js?v=princess"></script>
+<script src="../js/i18n.js?v=admin-14"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -30,6 +30,16 @@
     </div>
   </div>
 </div>
+<div id="adminRenamePopup" class="share hidden" role="dialog" aria-modal="true" aria-labelledby="adminRenameTitle">
+  <div class="share-box">
+    <p id="adminRenameTitle" data-i18n="adminRenamePlayer">Renommer le joueur</p>
+    <input id="adminRenameName" type="text" maxlength="40" data-i18n-placeholder="presetName" placeholder="Nom">
+    <div class="share-actions">
+      <button class="primary" type="button" onclick="confirmAdminRename()" data-i18n="confirm">Confirmer</button>
+      <button type="button" onclick="closeAdminRename()" data-i18n="cancel">Annuler</button>
+    </div>
+  </div>
+</div>
 <button class="back-arrow" onclick="location.href='admin.html'" aria-label="Retour" data-i18n-aria="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <main>
   <h1>Love Letter</h1>
@@ -40,7 +50,7 @@
   </div>
   <a class="big ghost" href="admin.html" data-i18n="back">Retour</a>
 </main>
-<script src="../js/game.js?v=princess"></script>
-<script src="../js/admin.js?v=princess"></script>
+<script src="../js/game.js?v=admin-14"></script>
+<script src="../js/admin.js?v=admin-14"></script>
 </body>
 </html>

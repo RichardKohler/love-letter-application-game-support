@@ -9,6 +9,8 @@ let adminConfirmAction = null;
 let adminHistoryEntries = [];
 let adminGuilds = [];
 let adminPlayers = [];
+let adminConfigs = [];
+let adminRenameIndex = -1;
 
 // Indique si la session d'administration est ouverte.
 function isAdminOpen() {
@@ -404,7 +406,10 @@ function paintAdminPlayers(players, guilds) {
     }).join('');
     return '<article class="admin-player">' +
       '<div class="admin-player-head"><b>' + escapeHtml(player.nom) + '</b>' +
-      '<button class="admin-minus" type="button" onclick="deleteAdminPlayer(' + playerIndex + ')" aria-label="' + t('adminDeletePlayer') + '">−</button></div>' +
+      '<div class="admin-player-actions">' +
+      '<button class="admin-rename" type="button" onclick="askAdminRename(' + playerIndex + ')">' + t('adminRenameShort') + '</button>' +
+      '<button class="admin-minus" type="button" onclick="deleteAdminPlayer(' + playerIndex + ')" aria-label="' + t('adminDeletePlayer') + '">−</button>' +
+      '</div></div>' +
       '<div class="admin-score-row"><span>' + t('adminGeneralScore') + '</span>' + adminScoreCtrl('general', playerIndex, -1, player.score) + '</div>' +
       '<div class="admin-score-row"><span>' + t('adminGeneralTokens') + '</span>' + adminTokenCtrl('general', playerIndex, -1, tokenCount(player)) + '</div>' +
       (guildRows || '<p class="admin-guild-members">' + t('adminNoGuild') + '</p>') +
@@ -485,6 +490,158 @@ function changeAdminTokens(kind, playerIndex, guildIndex, delta) {
   }).catch(() => showAdminToast(t('adminTokensFail')));
 }
 
+// Remplace un nom de joueur s'il correspond à l'ancien nom.
+function renamedPlayerName(value, oldName, newName) {
+  return String(value || '').toLowerCase() === oldName.toLowerCase() ? newName : value;
+}
+
+// Ouvre la fenêtre de renommage d'un joueur.
+function askAdminRename(playerIndex) {
+  const current = adminPlayers[playerIndex];
+  const popup = document.getElementById('adminRenamePopup');
+  const input = document.getElementById('adminRenameName');
+  if (!current || !popup || !input) return;
+  adminRenameIndex = playerIndex;
+  input.value = current.nom;
+  popup.classList.remove('hidden');
+  input.focus();
+  input.select();
+}
+
+// Ferme la fenêtre de renommage sans rien changer.
+function closeAdminRename() {
+  const popup = document.getElementById('adminRenamePopup');
+  if (popup) popup.classList.add('hidden');
+  adminRenameIndex = -1;
+}
+
+// Met à jour le nom d'un joueur dans le classement, les guildes et l'historique.
+function confirmAdminRename() {
+  const current = adminPlayers[adminRenameIndex];
+  const input = document.getElementById('adminRenameName');
+  const nextName = input ? input.value.trim() : '';
+  if (!current) return;
+  if (!nextName) {
+    showAdminToast(t('adminRenameNeedName'));
+    return;
+  }
+  if (nextName.toLowerCase() === current.nom.toLowerCase() && nextName === current.nom) {
+    closeAdminRename();
+    return;
+  }
+  if (adminPlayers.some(player => player.nom.toLowerCase() === nextName.toLowerCase() && player.nom.toLowerCase() !== current.nom.toLowerCase())) {
+    showAdminToast(t('adminRenameTaken'));
+    return;
+  }
+  const oldName = current.nom;
+  closeAdminRename();
+  Promise.all([loadPlayers(), loadGuilds()]).then(([players, guilds]) => {
+    players.forEach(player => { player.nom = renamedPlayerName(player.nom, oldName, nextName); });
+    guilds.forEach(guild => {
+      guild.membres.forEach(member => { member.nom = renamedPlayerName(member.nom, oldName, nextName); });
+      guild.trophees = normalizeTrophees(guild.trophees);
+      ['clown', 'second', 'killer', 'tank', 'mastermind', 'princess'].forEach(key => {
+        guild.trophees[key] = renamedPlayerName(guild.trophees[key], oldName, nextName);
+      });
+    });
+    return savePlayers(players).then(() => saveGuilds(guilds));
+  }).then(() => {
+    if (!db) return;
+    return authReady.then(() => historyRef().get()).then(snapshot => {
+      const writes = [];
+      snapshot.forEach(doc => {
+        const data = doc.data() || {};
+        const trophees = normalizeTrophees(data.trophees);
+        let changed = false;
+        const next = {};
+        if (String(data.gagnant || '').toLowerCase() === oldName.toLowerCase()) {
+          next.gagnant = nextName;
+          changed = true;
+        }
+        ['clown', 'second', 'killer', 'tank', 'mastermind', 'princess'].forEach(key => {
+          if (String(trophees[key] || '').toLowerCase() === oldName.toLowerCase()) {
+            trophees[key] = nextName;
+            changed = true;
+          }
+        });
+        if (!changed) return;
+        next.trophees = trophees;
+        writes.push(historyRef().doc(doc.id).set(next, { merge: true }));
+      });
+      return Promise.all(writes);
+    });
+  }).then(() => {
+    showAdminToast(t('adminRenameSaved'));
+    renderAdminPlayers();
+  }).catch(() => showAdminToast(t('adminRenameFail')));
+}
+
+// Dessine les préconfigurations, avec remise à zéro des notes et suppression.
+function paintAdminConfigs(list) {
+  const box = document.getElementById('adminConfigList');
+  if (!box) return;
+  adminConfigs = list.slice();
+  if (!adminConfigs.length) {
+    box.innerHTML = '<p class="history-empty">' + t('presetEmpty') + '</p>';
+    return;
+  }
+  box.innerHTML = adminConfigs.map((cfg, index) => {
+    const notes = Array.isArray(cfg.notes) ? cfg.notes.length : 0;
+    return '<article class="history-card admin-card">' +
+      '<div class="admin-card-body">' +
+      '<p><b>' + escapeHtml(cfg.symbole + ' ' + cfg.nom) + '</b></p>' +
+      '<p>' + configSummaryLine(cfg) + '</p>' +
+      '<p>' + t('adminConfigNotes') + ' ' + notes + '</p>' +
+      '</div>' +
+      '<div class="admin-config-actions">' +
+      '<button class="admin-rename" type="button" onclick="resetAdminConfigNotes(' + index + ')">' + t('adminResetNotes') + '</button>' +
+      '<button class="admin-minus" type="button" onclick="deleteAdminConfig(' + index + ')" aria-label="' + t('presetDelete') + '">−</button>' +
+      '</div></article>';
+  }).join('');
+}
+
+// Charge puis affiche les préconfigurations.
+function renderAdminConfigs() {
+  if (!document.getElementById('adminConfigList')) return;
+  if (typeof loadDeckConfigs !== 'function') {
+    paintAdminConfigs([]);
+    return;
+  }
+  loadDeckConfigs().then(paintAdminConfigs).catch(() => {
+    const box = document.getElementById('adminConfigList');
+    if (box) box.innerHTML = '<p class="history-empty">' + t('historyLoadFail') + '</p>';
+  });
+}
+
+// Demande confirmation puis remet les notes d'une préconfiguration à zéro.
+function resetAdminConfigNotes(index) {
+  const cfg = adminConfigs[index];
+  if (!cfg) return;
+  askAdminConfirm(t('adminResetNotesAsk'), () => {
+    loadDeckConfigs().then(list => {
+      const current = list.find(item => item.id === cfg.id);
+      if (!current) return list;
+      current.notes = [];
+      return saveDeckConfigs(list);
+    }).then(() => {
+      showAdminToast(t('adminNotesReset'));
+      renderAdminConfigs();
+    }).catch(() => showAdminToast(t('presetSaveFail')));
+  });
+}
+
+// Demande confirmation puis supprime une préconfiguration.
+function deleteAdminConfig(index) {
+  const cfg = adminConfigs[index];
+  if (!cfg) return;
+  askAdminConfirm(t('deleteConfigAsk'), () => {
+    loadDeckConfigs().then(list => saveDeckConfigs(list.filter(item => item.id !== cfg.id))).then(() => {
+      showAdminToast(t('adminDeleted'));
+      renderAdminConfigs();
+    }).catch(() => showAdminToast(t('adminDeleteFail')));
+  });
+}
+
 // Demande confirmation puis retire le joueur de tous les classements.
 function deleteAdminPlayer(playerIndex) {
   const current = adminPlayers[playerIndex];
@@ -525,12 +682,20 @@ function initAdminPage() {
   listenAdminHistory();
   renderAdminGuilds();
   renderAdminPlayers();
+  renderAdminConfigs();
+  const renameInput = document.getElementById('adminRenameName');
+  if (renameInput) {
+    renameInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter') confirmAdminRename();
+    });
+  }
 }
 
 window.addEventListener('loveletter-lang', () => {
   if (document.getElementById('adminHistoryList')) paintAdminHistory(adminHistoryEntries);
   if (document.getElementById('adminGuildList')) paintAdminGuilds(adminGuilds);
   if (document.getElementById('adminPlayerList')) renderAdminPlayers();
+  if (document.getElementById('adminConfigList')) renderAdminConfigs();
 });
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAdminPage);
